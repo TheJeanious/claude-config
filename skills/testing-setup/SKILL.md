@@ -2,15 +2,15 @@
 name: testing-setup
 description: Scaffold Vitest with the Cloudflare Workers pool, Istanbul coverage, ESLint, Prettier, husky pre-commit hooks, shared test helpers, Docker Compose for local services, and a GitHub Actions CI workflow into a Cloudflare Workers + Neon + React/Vite project.
 user-invocable: true
-allowed-tools: Read, Write, Edit, Bash, Glob, Grep
+allowed-tools: Read, Write, Edit, Bash, Glob, Grep, WebFetch, WebSearch
 ---
+
+Model routing: Sonnet for implementation steps; WebFetch verification steps need no routing.
 
 # /testing-setup
 
-Model routing: Sonnet for implementation; Haiku for verification/scoring; Opus only for explicit architectural decisions.
-
 Scaffold testing infrastructure into a Cloudflare Workers + Neon PostgreSQL +
-React/Vite project. Installs Vitest with the Workers pool, 80/80/80 coverage
+React/Vite project. Installs Vitest with the Workers pool, 90/90/90 coverage
 thresholds, Istanbul coverage (v8 is incompatible with Workerd), ESLint with
 TypeScript and React Hooks rules, Prettier, husky pre-commit hooks, shared
 test helpers with fixture builders, Docker Compose for local services, and a
@@ -86,6 +86,22 @@ collected_inputs: true
 - [ ] github-actions-ci
 - [ ] bootstrap-test-file
 ```
+
+---
+
+## Step 1b — Verify Vitest and Cloudflare Workers pool against current docs
+
+Vitest's config surface and `@cloudflare/vitest-pool-workers` drift together,
+and the pool package tracks Workers runtime changes closely. Before templating
+config, WebFetch the current docs and confirm the pool package name, the
+`defineWorkersConfig` entry point, the `miniflare` options block, and the
+coverage provider settings the templates use:
+
+- Vitest config — https://vitest.dev/config/
+- Workers pool — https://developers.cloudflare.com/workers/testing/vitest-integration/
+
+If an option has been renamed or removed, update the templated values before
+relying on them.
 
 ---
 
@@ -343,7 +359,7 @@ completed step).**
 2. `npm run format:check` — confirm no Prettier violations.
 3. `npm run test` — confirm vitest finds the test file, runs it, and passes.
 4. `npm run test:coverage` — confirm coverage report generates; if below
-   80/80/80, note which files need tests (don't fail the setup).
+   90/90/90, note which files need tests (don't fail the setup).
 5. Offer to commit the changes. Push only with explicit user approval — confirm
    the CI workflow triggers and passes after push.
 
@@ -355,7 +371,7 @@ completed step).**
 ## testing-setup complete
 
 Test runner:   Vitest + @cloudflare/vitest-pool-workers
-Coverage:      Istanbul, 80/80/80 thresholds (lines / functions / branches)
+Coverage:      Istanbul, 90/90/90 thresholds (lines / functions / branches)
 Linter:        ESLint with typescript-eslint + react-hooks
 Formatter:     Prettier, enforced via husky pre-commit
 CI jobs:       test (coverage) <, i18n-audit> <, python-tests>

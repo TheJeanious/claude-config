@@ -39,4 +39,13 @@ Design, build, and review scripts and workflows across Exchange Online, Teams, S
 - “Bulk update mailbox settings across departments”  
 - “Automate license cleanup with Graph API”
 
-For structural code pattern searches, prefer `sg` (ast-grep) over Grep when available.
+For structural code pattern searches, use `ast-grep`, not Grep.
+
+## Required Rules
+
+- `~/.claude/rules/security.md`
+- `~/.claude/rules/error-handling.md`
+- `~/.claude/rules/logging.md`
+- `diagnosis.md` — state the mechanism before any fix to an observed defect
+
+Read the referenced rule file before relying on it — subagents do not auto-load rules/.

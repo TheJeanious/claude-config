@@ -18,6 +18,7 @@ Use for: CVEs, vulnerability data, runtime behavior, standards.
 - **Official language/framework documentation** — MDN, Python docs, Rust reference, Go spec
 - **RFCs** — IETF RFCs for protocol behavior (`rfc-editor.org`)
 - **W3C specifications** — web platform standards
+- **NIST AIRC** (`airc.nist.gov`) — AI Risk Management Framework; standards body, primary material
 
 ## Tier 2 — Peer-reviewed (high confidence, cite the paper)
 
@@ -43,6 +44,7 @@ practices. Cross-reference when the claim is non-obvious.
 - **Stripe Engineering** — `stripe.com/blog/engineering`
 - **Martin Fowler** — `martinfowler.com` (patterns, refactoring, DDD)
 - **High Scalability** — `highscalability.com`
+- **Anthropic Engineering** — anthropic.com/engineering (agent harness, context engineering, tool design)
 
 These sources have production credibility but are not peer-reviewed.
 Treat as strong evidence, not ground truth.
@@ -74,6 +76,26 @@ tier 1–4 sources. Never as the sole source for a technical decision.
   primary sources
 - Personal/corporate tech blogs (outside tier 3): treat as anecdote,
   not evidence
+
+## Declaring confidence
+
+Whenever the accuracy of a claim matters, state how well-supported it is.
+The tier that backs a claim sets the ceiling on what you may declare:
+
+| Level | Means | Typical backing |
+|-------|-------|-----------------|
+| **HIGH** | Verified against a source you actually retrieved this run | Tier 1, or Tier 2 with the paper cited |
+| **MEDIUM** | Single source, or strong training knowledge — state the caveat | One Tier 3 source, or an uncorroborated Tier 2 finding |
+| **LOW** | Memory only, unverified — say so plainly | Tier 4 preprint, or Tier 5 with nothing under it |
+| **UNKNOWN** | Cannot verify | Nothing retrievable — admit it rather than fabricate |
+
+Two rules bind this to the tiers above. A claim may not be declared HIGH on
+Tier 3 or lower, no matter how confident it reads; and a Tier 4 preprint
+carries LOW at best for anything outside AI/ML, where it is not an admissible
+source at all.
+
+Reaching for a tool moves a claim up this table. If a level below HIGH would
+change what the reader does next, fetch the source instead of hedging.
 
 ## How to cite in code and docs
 

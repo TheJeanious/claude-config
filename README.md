@@ -62,6 +62,17 @@ See `templates/` for examples.
 
 **`~/.claude/.mcp.json`** — MCP server config (paths are machine-specific).
 
+### Auto-install tools
+
+The session-start hook checks for `ast-grep` on every start.
+To enable automatic installation:
+
+```sh
+export CLAUDE_AUTO_INSTALL_TOOLS=true
+```
+
+Without this flag, missing tools are reported but not installed.
+
 ## What's included
 
 ### `CLAUDE.md`
@@ -77,7 +88,7 @@ Instruction files loaded every session alongside `CLAUDE.md`.
 | File | Content |
 |------|---------|
 | `autonomous-execution.md` | Mission-brief protocol for unattended multi-hour sessions — startup sequence, batch execution, quality gates, decision-making rules, compaction recovery |
-| `code-principles.md` | YAGNI, SOLID, no magic literals, prefer native `fetch` over HTTP libraries |
+| `code-principles.md` | SOLID, no magic literals, prefer native `fetch` over HTTP libraries |
 | `commits.md` | Conventional Commits spec — subject format, body criteria, `BREAKING CHANGE` footer, examples |
 | `parallelism.md` | Multi-agent planning rules — file ownership (one writer per file), agent prompt structure, when to parallelize vs. serialize |
 | `security.md` | Input validation, secrets management, error response hygiene, auth/authz checklist, injection prevention |
@@ -178,8 +189,8 @@ Model assignments:
 `legal-advisor`, `product-manager`, `project-manager`, `sales-engineer`,
 `scrum-master`, `technical-writer`, `ux-researcher`
 
-**09-meta-orchestration** (3 agents)
-`agent-installer`, `it-ops-orchestrator`, `memory-curator`
+**09-meta-orchestration** (2 agents)
+`agent-installer`, `it-ops-orchestrator`
 
 **10-research-analysis** (7 agents)
 `competitive-analyst`, `data-researcher`, `market-researcher`,
@@ -188,14 +199,18 @@ Model assignments:
 
 \* `opusplan` model
 
-## Dependencies
+## Local additions
 
-The following agents are sourced from external repos and should be
-updated when those repos change:
-
-| Agent | Source repo |
-|-------|-------------|
-| `agents/09-meta-orchestration/memory-curator.md` | [sseely/claude-memory](https://github.com/sseely/claude-memory) |
+This machine's copy carries content beyond the upstream base, preserved
+across `/sync-claude` runs; the full trigger reference for all skills lives
+in `docs/skills-guide.md`. 17 skills are local-only — `book-draft`,
+`book-edit`, `book-marketing`, `book-outline`, `book-plan`, `book-research`,
+`book-title`, `build-cookbook`, `doc-pdf`, `doc-xlsx`, `health-journal-entry`,
+`jira`, `recount`, `review`, `sync-claude`, `update-cookbook`, and
+`update-recipe-app` — alongside the `blog` and `write` agents used for
+personal writing work. `/sync-claude` strips all Serena MCP references on
+every sync (this machine runs no Serena server), and Mermaid remains the
+default diagramming tool rather than PlantUML.
 
 ## Updating
 

@@ -4,5 +4,59 @@
     "reason": "Local version has Jira ticket ID extraction and mandatory footer, intentional customization not in upstream",
     "date": "2026-05-03",
     "permanent": false
+  },
+  {
+    "path": "rules/lsp.md",
+    "reason": "Subagent section rewritten to Serena MCP tools per D1; no Serena MCP installed locally, standing adaptation",
+    "date": "2026-09-03",
+    "permanent": true
+  },
+  {
+    "path": "hooks/nudge-search-tool.py",
+    "reason": "Serena routing advice rerouted to ast-grep/Grep per D1; no Serena MCP installed locally, standing adaptation",
+    "date": "2026-09-03",
+    "permanent": true
+  },
+  {
+    "path": "rules/diagrams.md",
+    "reason": "Local rubric kept in Mermaid syntax per D2; upstream PlantUML variant skipped, standing adaptation",
+    "date": "2026-09-03",
+    "permanent": true
+  },
+  {
+    "path": "skills/explore/SKILL.md",
+    "reason": "Mermaid diagram hunks kept per D2; upstream PlantUML hunks skipped, standing adaptation",
+    "date": "2026-09-03",
+    "permanent": true
+  },
+  {
+    "path": "skills/plan-mission/**",
+    "reason": "Mermaid diagram hunks kept per D2 (brief-structure.md and others); upstream PlantUML hunks skipped, standing adaptation",
+    "date": "2026-09-03",
+    "permanent": true
+  },
+  {
+    "path": "hooks/project-init.sh",
+    "reason": "Serena MCP registration removed per D1; no Serena MCP installed locally, standing adaptation",
+    "date": "2026-09-03",
+    "permanent": true
+  },
+  {
+    "path": "docs/fleet/schema/skill.frontmatter.schema.json",
+    "reason": "Local schema keeps an extra 'agent' property not present upstream, intentional local extension",
+    "date": "2026-09-03",
+    "permanent": true
+  },
+  {
+    "path": "settings.json:tui",
+    "reason": "Skip upstream 'tui: fullscreen' key per D8; settings.json is human-applied (D4/Phase 6b) in any case",
+    "date": "2026-09-03",
+    "permanent": true
+  },
+  {
+    "path": ".serena/",
+    "reason": "Serena workspace directory; not applicable locally, never copy per D1",
+    "date": "2026-09-03",
+    "permanent": true
   }
 ]

@@ -10,15 +10,6 @@ description: >
 
 # Changelog Generator
 
-## Model Routing
-
-| Phase | Task | Model |
-|-------|------|-------|
-| Phase 3 — Categorize and translate | User-facing writing | `sonnet` |
-| Phase 4 — Format output | Mechanical formatting | `sonnet` |
-
-This skill runs inline (no sub-agents); routing applies if agents are spawned for large commit volumes.
-
 ## Phase 1 — Determine scope
 
 If `$ARGUMENTS` specifies a tag (e.g. `v2.4.0`) or date range (e.g.
@@ -29,6 +20,9 @@ commits since the most recent tag:
 git describe --tags --abbrev=0   # find latest tag
 git log <tag>..HEAD --oneline    # commits since that tag
 ```
+
+If no commits exist in the requested range, report that and stop —
+do not generate an empty changelog.
 
 ## Phase 2 — Fetch and filter commits
 

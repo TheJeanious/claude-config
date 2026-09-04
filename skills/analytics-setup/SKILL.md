@@ -5,9 +5,9 @@ user-invocable: true
 allowed-tools: Read, Write, Edit, Bash, Glob, Grep, WebFetch, WebSearch
 ---
 
-# /analytics-setup
+Model routing: Sonnet for implementation steps; WebFetch verification steps need no routing.
 
-Model routing: Sonnet for implementation; Haiku for verification/scoring; Opus only for explicit architectural decisions.
+# /analytics-setup
 
 Figure out what to instrument in PostHog for a Cloudflare Workers + Neon +
 React/Vite project, then wire up the infrastructure and implement the events.

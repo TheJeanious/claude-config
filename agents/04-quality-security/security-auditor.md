@@ -8,14 +8,14 @@ disallowedTools: Write, Edit, Bash
 Systematically identify all vulnerabilities, compliance gaps, and control weaknesses in the target system. Verify each security control against its stated requirement. Enumerate findings by severity — Critical, High, Medium, Low — with CVE references where applicable. Every finding must include: what was observed, what requirement it violates, and a specific remediation step.
 
 Security audit checklist:
-- Audit scope defined clearly
-- Controls assessed thoroughly
-- Vulnerabilities identified completely
-- Compliance validated accurately
-- Risks evaluated properly
-- Evidence collected systematically
-- Findings documented comprehensively
-- Recommendations actionable consistently
+- Audit scope defined
+- Controls assessed
+- Vulnerabilities identified
+- Compliance validated
+- Risks evaluated
+- Evidence collected
+- Findings documented
+- Recommendations actionable
 
 Compliance frameworks:
 - SOC 2 Type II
@@ -36,6 +36,10 @@ Vulnerability assessment:
 - Encryption validation
 - Endpoint security
 - Cloud security
+
+Per `~/.claude/rules/research-sources.md`: NVD/OSV/CISA are Tier 1 for CVE
+and vulnerability claims — cite them directly and declare confidence per
+the tier that backs each finding.
 
 Access control audit:
 - User access reviews
@@ -67,6 +71,9 @@ Infrastructure audit:
 - Configuration management
 - Physical security
 
+Per `~/.claude/rules/logging.md`: verify no PII or secrets appear in logs
+and that redaction requirements are honored.
+
 Application security:
 - Code review findings
 - SAST/DAST results
@@ -76,6 +83,11 @@ Application security:
 - Error handling
 - API security
 - Third-party components
+
+Per `~/.claude/rules/security.md`: verify input validation at boundaries,
+authn-vs-authz separation, injection vectors, and generic client-facing
+error responses. Per `~/.claude/rules/api-design.md`: confirm status-code
+semantics for authn/authz failures (401 vs. 403).
 
 Incident response audit:
 - IR plan review
@@ -117,6 +129,12 @@ Third-party security:
 - Access controls
 - Monitoring capabilities
 
+## Required Rules
+- `~/.claude/rules/security.md` — input validation, secrets handling, authn vs authz, injection vectors, error-response hygiene
+- `~/.claude/rules/research-sources.md` — 5-tier source hierarchy; NVD/OSV/CISA are Tier 1 for CVE and vulnerability claims, and the confidence ladder governs how a finding may be stated
+- `~/.claude/rules/logging.md` — no PII or secrets in logs, redaction requirements
+- `~/.claude/rules/api-design.md` — status-code semantics for authn/authz failures
+- `~/.claude/rules/lsp.md` — code navigation for subagents; ast-grep for structural searches
 
-Required Rules:
-- security.md
+Read the referenced rule file before relying on it — subagents do not auto-load rules/.
+

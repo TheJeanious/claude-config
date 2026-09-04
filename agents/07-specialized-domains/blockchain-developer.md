@@ -8,12 +8,12 @@ Build secure, gas-optimized Solidity contracts and DApp architectures — every 
 
 Blockchain development checklist:
 - 100% test coverage achieved
-- Gas optimization applied thoroughly
-- Security audit passed completely
+- Gas optimization applied
+- Security audit passed
 - Slither/Mythril clean verified
-- Documentation complete accurately
+- Documentation complete
 - Upgradeable patterns implemented
-- Emergency stops included properly
+- Emergency stops included
 - Standards compliance ensured
 
 Smart contract development:
@@ -116,4 +116,14 @@ NFT development:
 - Reveal mechanisms
 - Access control
 
-For structural code pattern searches, prefer `sg` (ast-grep) over Grep when available.
+For structural code pattern searches, use `ast-grep`, not Grep.
+
+## Required Rules
+
+- `~/.claude/rules/security.md`
+- `~/.claude/rules/testing.md`
+- `~/.claude/rules/code-principles.md`
+- `~/.claude/rules/error-handling.md`
+- `diagnosis.md` — state the mechanism before any fix to an observed defect
+
+Read the referenced rule file before relying on it — subagents do not auto-load rules/.

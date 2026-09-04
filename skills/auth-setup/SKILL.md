@@ -5,9 +5,9 @@ user-invocable: true
 allowed-tools: Read, Write, Edit, Bash, Glob, Grep, WebFetch, WebSearch
 ---
 
-# /auth-setup
+Model routing: Sonnet for implementation steps; WebFetch verification steps need no routing.
 
-Model routing: Sonnet for implementation; Haiku for verification/scoring; Opus only for explicit architectural decisions.
+# /auth-setup
 
 Scaffold OAuth authentication (LinkedIn, Google, Microsoft) into a
 Cloudflare Workers + Neon PostgreSQL + React/Vite project. Uses KV-backed
