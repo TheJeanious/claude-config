@@ -27,19 +27,23 @@ Add a new dated entry to `journal.md` in the jeanius-health-journey repo.
 
 3. **Gather fields — one AskUserQuestion call per group of 3:**
 
+   **IMPORTANT:** Do NOT include "Other" as an explicit option in any
+   AskUserQuestion call. The tool adds it automatically — adding it
+   manually creates a duplicate "Other" entry in the UI.
+
    Round 1:
-   - Overall feeling (Good / Fine / Tired / Other)
-   - Energy (Good / OK / Low / Other)
-   - Mood (Good / OK / Low / Other)
+   - Overall feeling (Good / Fine / Tired)
+   - Energy (Good / OK / Low)
+   - Mood (Good / OK / Low)
 
    Round 2:
-   - Weight (skip or type in Other)
-   - Sleep (Good / OK / Poor / Other)
+   - Weight (Skip)
+   - Sleep (Good / OK / Poor)
    - Kidney / stone status if relevant based on recent entries
-     (Gone / Better / Same / Worse / Not applicable)
+     (No issues / Some discomfort / Better / Gone)
 
    Round 3:
-   - Exercise (None / Dog walk(s) / Gym / Other)
+   - Exercise (None / Dog walk(s) / Gym)
    - If dog walk(s): follow up with duration and distance (e.g. "20 min,
      0.8 miles") — ask in a single question; skip if user doesn't know
    - GI (Good / Some issues / Bad day)
@@ -47,10 +51,10 @@ Add a new dated entry to `journal.md` in the jeanius-health-journey repo.
 
    Round 4:
    - Caffeine — only ask if recent entries show it's been notable
-   - One positive thing (Skip / type in Other)
+   - One positive thing (Skip)
 
    Round 5 (optional — ask only if not already covered):
-   - Appointments, medications, or other notable events today?
+   - Appointments, medications, or other notable events today? (None)
 
 4. **Write the entry** in this format:
 

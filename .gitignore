@@ -33,3 +33,5 @@ skills/doc-docx/
 skills/doc-pptx/
 skills/doc-xlsx/
 .claude/
+hooks/.venv/
+__pycache__/
