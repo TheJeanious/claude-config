@@ -7,8 +7,8 @@ Scope: every externally-accessed operation — API endpoints, scheduled jobs, an
 consumers. Internal helper functions don't require SLIs.
 - SLI: metric (error rate, latency p95, queue depth)
 - SLO: threshold triggering page (e.g., error rate < 0.1%, p95 < 200ms)
-If a key operation has no definable SLI, treat that as a design smell —
-clarify that operation's success criteria before building it.
+If a key operation has no definable SLI, stop and define the SLI before
+writing the handler.
 
 ## Metrics — RED method
 
@@ -44,8 +44,8 @@ Every service boundary crossing must propagate trace context:
 In the context of observability, logs must be correlated:
 - Every log in a request path includes `trace_id` and `span_id`
 - Every background job log includes `job_id` and `attempt_number`
-- Error logs include enough context to reproduce without re-running:
-  relevant IDs, input parameters (sanitized), and the operation name
+
+`logging.md` owns field lists and error-log content requirements.
 
 ## Alerting
 
@@ -85,6 +85,9 @@ of launch. Minimum panels:
 
 Do not merge a feature that introduces new critical paths without updating
 (or creating) the service dashboard.
+
+For AI-feature post-deployment monitoring, drift, and near-miss capture
+(MANAGE 4.1/MEASURE 2.4), see `docs/nist-ai-rmf/crosswalk.md`.
 
 ## What not to do
 

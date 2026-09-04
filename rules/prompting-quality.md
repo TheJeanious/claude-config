@@ -13,7 +13,7 @@ Examples:
 - Strong: "Update the auth handler to accept Bearer tokens — do not change
   the session logic or touch any other handler"
 
-> **On Claude 4.6+/Opus 4.8:** Prefer scoping keywords (`only`, `limit to`, `do not`) over intensity escalation (`CRITICAL`, `MUST`, `ALWAYS`). Blanket intensity words can overtrigger on these models and reduce output quality. Scoping keywords remain effective on all model tiers.
+> **On Claude 4.6+/Fable 5/Opus 4.8:** Prefer scoping keywords (`only`, `limit to`, `do not`) over intensity escalation (`CRITICAL`, `MUST`, `ALWAYS`). Blanket intensity words can overtrigger on these models and reduce output quality. Scoping keywords remain effective on all model tiers.
 
 ## Specificity
 
@@ -25,24 +25,29 @@ Include in the prompt:
 ## Instruction bloat
 
 Custom instructions (CLAUDE.md, system prompts) are prepended to every
-request. Keep them under 4KB. Every kilobyte beyond that is dead weight
-on every token budget in every session.
+request. Keep CLAUDE.md **under 200 lines**, per Anthropic's guidance at
+code.claude.com/docs/en/memory. Everything beyond that is dead weight on
+every token budget in every session.
 
-Audit periodically: remove instructions that are no longer relevant,
-consolidate duplicates, and move project-specific rules to project-level
-CLAUDE.md files rather than the global one.
+Audit periodically: drop stale instructions, consolidate duplicates, and
+push project-specific rules to project-level CLAUDE.md files.
 
-Per-file caps bound each file, but nothing caps the **aggregate resident
-footprint** of `rules/` (~62KB). Rules are referenced by pointer from
-CLAUDE.md, not `@`-imported, so they are not all resident — keep it that
-way: prefer task-scoped reading of the one or two relevant rule files over
-loading the set, and dedup cross-file repetition rather than restating it.
+Per-file caps bound each file, but the **aggregate resident footprint** of
+`rules/` is the larger cost — every rule file is injected verbatim at
+session start, a real recurring per-session cost. `paths:` frontmatter
+would scope loading, but it is not used here: a pilot came back RED and
+review enforces its absence. The mitigations are dedup across files and
+moving lookup depth to `docs/reference/`. The aggregate cap itself is stated
+in `docs/fleet/charter.md` and checked in `hooks/quality-gate.sh`.
+
+Deliberately not stated: file count, byte total, or token estimate. Those
+re-stale on every rule addition, and a drifted number gets cited.
 
 ## File context discipline
 
 Attaching large numbers of files to a prompt is a lazy substitute for
 understanding the codebase. Prefer:
-- `grep` / Serena symbol lookup to find the exact lines relevant to the task
+- `grep` / ast-grep symbol lookup to find the exact lines relevant to the task
 - Reading only the file sections that bear on the change
 - Passing precise line ranges in the read-set, not whole files
 
@@ -57,6 +62,10 @@ with added context. Apply this when constructing agent prompts:
 - Cap file inventory at 20-30 files per agent; split larger inventories across multiple agents
 - Pass line ranges, not whole files: `src/api/subscribe.js:15-40` not the full file
 - If the read-set exceeds 30 files, that is a signal to split the task into two agents
+- The Sonnet 5 tokenizer emits ~1.3× the tokens of Sonnet 4.6 for the same text, so
+  effective context fills faster — the file-count caps hold, but budget tokens accordingly
+- Recall degrades sharply past ~128k tokens (arxiv:2607.19257, preprint); compact
+  or split when context passes that band regardless of file count
 
 ## Constraint budget
 
@@ -93,12 +102,12 @@ result acted on.
 
 ## Scale-aware brevity constraints
 
-Per arxiv:2604.00025 (Hakim, 2026 — preprint): brevity constraints yield up to
-26pp accuracy gain on math/science benchmarks across 31 general LLMs (preprint,
-not validated on planning tasks or Opus-tier agents specifically). Opus-tier
-models over-elaborate without explicit constraint.
+Per arxiv:2604.00025 (Hakim, 2026 — preprint, open models only, not validated
+on planning tasks or Opus-tier agents): brevity constraints yield up to 26pp
+accuracy gain on math/science benchmarks. Opus-tier models over-elaborate
+without explicit constraint — an operational heuristic, not a finding.
 
-- Every Opus agent prompt must include: "Return only the structured result —
+- Every Opus agent prompt should include: "Return only the structured result —
   no preamble, no trailing summary."
 - Specify output shape explicitly (bullet list, table, schema). "Report findings"
   is weaker than "Report as a bullet list, one line per finding, no prose."

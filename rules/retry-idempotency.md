@@ -9,6 +9,8 @@
   - Attempt 3: ~200ms
 - **Jitter:** add ±20% random jitter to prevent thundering herd
 
+<!-- Code review (2026-09-02): timeout scope vs. retry envelope is unstated. Revisit if a caller reports a 3-attempt operation exceeding its stated timeout. -->
+
 ## When NOT to retry
 
 - **4xx errors** (except 429): the request is broken; retrying won't help
@@ -36,27 +38,5 @@ Operations that create or modify state must be safe to retry:
 
 ## Implementation pattern
 
-```typescript
-async function withRetry<T>(
-  fn: () => Promise<T>,
-  maxAttempts = 3,
-  baseDelayMs = 100,
-): Promise<T> {
-  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-    try {
-      return await fn();
-    } catch (err) {
-      if (attempt === maxAttempts) throw err;
-      if (isNonRetryable(err)) throw err;
-      const delay = baseDelayMs * 2 ** (attempt - 1) * (0.8 + Math.random() * 0.4);
-      await new Promise(r => setTimeout(r, Math.min(delay, 5000)));
-    }
-  }
-  throw new Error('unreachable');
-}
-
-function isNonRetryable(err: unknown): boolean {
-  const status = (err as { status?: number }).status;
-  return status !== undefined && status >= 400 && status < 500 && status !== 429;
-}
-```
+A worked TypeScript `withRetry` implementing this policy, including the
+non-retryable classifier, is in `docs/reference/retry-idempotency.md`.

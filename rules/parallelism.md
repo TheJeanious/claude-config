@@ -28,16 +28,22 @@ at session start), skip the user review presentation step. Log the execution pla
 - Related changes across multiple files that must stay consistent (e.g., an interface change + all its call sites) are assigned to one agent as a logical unit
 - Read-only access is unrestricted — multiple agents may read the same file concurrently
 - If the plan produces a write conflict that can't be resolved by collapsing, that's a signal the subtasks aren't actually independent and should be a single agent
+- Cross-session messaging does not relax any of the above. Two sessions on the same repo still need separate worktrees; messaging reports what landed, it does not arbitrate writes
 
-**Agent prompt structure:**
+**Agent prompt structure** (ordered procedure — assemble sections in this
+order; this is a sequential build sequence, not a parallel checklist, so
+the ≤6-constraint budget in `prompting-quality.md` does not apply):
 
 Subagents start with a blank slate — no conversation history, no
 CLAUDE.md, no awareness of prior decisions. Every agent prompt
 must be self-contained:
 
-0. **Prior observations** — If `.agent-notes/` contains relevant findings for this
-   task, inject them verbatim here. Do not rely on the agent to discover them;
-   the orchestrator's job is to pre-load this context.
+0. **Prior observations** — If `.agent-notes/` contains findings that bear on
+   *this* task's write-set, inject those verbatim here. Do not rely on the
+   agent to discover them; the orchestrator's job is to pre-load this context.
+   Pass only what bears on the write-set — irrelevant observations are
+   distractors, and distractor leakage is a leading measured cause of
+   orchestration failure. When in doubt whether a note applies, leave it out.
 1. **Context** — what the project is, what stack it uses, and
    what conventions to follow (test framework, naming, patterns)
 2. **Task** — what to build or change, with enough detail that
@@ -57,14 +63,16 @@ must be self-contained:
    shapes this task must produce or consume. If subagent output is
    consumed by a downstream agent, specify a JSON schema.
    If output is human-facing, prose is appropriate.
+   This governs shape, not size — target subagent return payloads at
+   1k–2k tokens regardless of shape; verbose returns dilute the
+   orchestrator's context.
 7. **Quality bar** — "run `npm test` before finishing; all tests
    must pass"
 8. **Boundaries** — three tiers: *Always do* (non-negotiables), *Ask first*
    (actions requiring approval), *Never do* (hard stops). Omit if all three
    tiers are empty.
-9. **Commit format** — One commit per completed task. Message format per
-   `~/.claude/rules/commits.md`: `type(scope): description` ≤72 chars, lowercase,
-   no period. Body explains why if >3 files change.
+9. **Commit format** — One commit per completed task, per
+   `~/.claude/rules/commits.md`. Body explains why if >3 files change.
 
 Omit sections that don't apply, but never omit context, task, or
 write-set. If the agent lacks enough information to do the work
@@ -73,49 +81,45 @@ without guessing, the prompt is too thin.
 **Within a multi-agent task** (after deciding to use parallel execution):
 **Default rule:** If subtasks don't share write targets and don't depend on each other's output, run them in parallel. Don't serialize work that can be parallelized.
 
-## Model Selection
+Model routing table and Opus/Fable compensation: see `rules/model-routing.md`.
 
-Match model to task complexity and cost:
+## Subagent spawn depth
 
-| Role | Model alias | Effort | Context | When |
-|------|-------------|--------|---------|------|
-| Planning / architecture | `opus` (`claude-opus-4-8`) | `high` default; `xhigh` for deep multi-path decisions | 1M tokens | Phase 3 decisions, mission decomposition, threat modeling |
-| Long-horizon autonomous execution | `opus` (`claude-opus-4-8`) | `high` default; `xhigh` for agentic runs | 1M | Mission-brief execution, autonomous sessions, multi-hour/multi-day work |
-| Implementation | `sonnet` (`claude-sonnet-4-6`) | `high` default; lower to `medium` if token-sensitive | 1M tokens | Feature work, bug fixes, refactoring, code generation |
-| Scoring / dedup / validation | `haiku` (`claude-haiku-4-5-20251001`) | n/a | 200k tokens | Confidence scoring, dedup passes, format checking, simple grep tasks |
+As of v2.1.219 the default nested spawn depth is **3** (was 1): a subagent
+may spawn a subagent, which may spawn another. This config fans out heavily,
+so the default is now the thing to watch, not the thing to raise.
 
-> **Haiku context limit:** 200k tokens vs 1M for Sonnet/Opus. Do not pass >50 files to a Haiku agent in a single prompt.
+Cap it with `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH` when a run must stay
+predictable — autonomous mission execution, anything under a token budget, or
+any task where you cannot enumerate in advance what the third level would do.
+Set it to 1 to forbid nesting outright.
 
-Note: Haiku 4.5 supports fixed-budget extended thinking (`budget_tokens`) but not adaptive thinking; the `effort` parameter returns 400 on Haiku — do not set it.
+<!-- Code review (2026-09-02): no per-agent spawn whitelist (Agent(name,...) tool syntax unused). Revisit if an autonomous agent fans out to unexpected specialists. -->
 
-> **Effort:** Set via `effort:` frontmatter in agent/skill files, `--effort` flag, or `/effort` command.
-> Extended thinking is **deprecated on Sonnet 4.6 and removed on `claude-opus-4-8`**.
-> Use `type: "adaptive"` with the effort parameter; `budget_tokens` is a legacy pattern.
-> `opusplan` is a valid Claude Code alias: uses `opus` in plan mode, `sonnet` in execution.
+## Resumption — terse follow-ups
 
-Default to Sonnet for implementation agents unless the task requires deep
-multi-path reasoning. Use Haiku aggressively for any agent whose job is to
-evaluate, score, or format — not to create.
+A subagent that receives a short follow-up ("continue", "now the tests", a
+bare filename) should treat the brevity as **intentional, not ambiguous**. The
+orchestrator has the full context and is naming the delta; the prior prompt
+still governs everything it does not contradict.
 
-**Opus behavioral compensation:**
+Resume the task under the original context. Do not restate the plan, re-derive
+the write-set, or ask what was meant — if the follow-up genuinely conflicts
+with a locked decision, that is the one case to stop and say so.
 
-When routing a task to Opus, add these constraints to the prompt to counteract
-known Opus tendencies (validated in production):
+**Mechanism — resume, do not re-spawn.** `SendMessage` addressed to a
+subagent's name continues that agent *with its context intact*. A fresh
+`Agent` call starts blank and re-pays the entire prompt-structure cost
+above — read-set, contracts, prior observations, all of it. So:
 
-- Do NOT infer unstated requirements — implement the simplest interpretation
-- Do NOT over-engineer — no speculative abstractions or extension points
-- Do NOT spawn subagents unless the task explicitly requires it
-- If scope is ambiguous, implement the minimal interpretation and note the
-  ambiguity; do not silently expand
-- A spec, source being ported, or enumerated requirement list is NOT
-  ambiguous scope — implement all of it; the above is not license to trim it
+- Name every subagent you may need to follow up with; the name is the address
+- Continue with `SendMessage`, not a second `Agent` call
+- Names survive completion — a send resumes the agent from its transcript
+- Re-spawn only when you genuinely want a blank slate
+- `subagent_type: "fork"` is the third option: it inherits the parent's full
+  context and prompt cache, distinct from both a resume and a blank re-spawn
 
-**Anti-patterns to avoid:**
-
-| Anti-pattern | Why it hurts | Fix |
-|---|---|---|
-| Opus for trivial edits | 5–10× cost with no quality gain | Use Sonnet; reserve Opus for multi-path architectural decisions |
-| Max thinking for routine tasks | 2–4× token multiplier | Adaptive thinking only when 3+ significantly different approaches exist (see `extended-thinking.md`) |
-| Haiku for code generation | Under-powered; produces more errors requiring fix loops | Sonnet minimum for any task that writes or modifies code |
-| Sonnet for simple scoring/grep | Wasted cost | Haiku for pass/fail checks, dedup, format validation |
-| Tool list >8 per agent | Decision paralysis; wasted token selection | Scope to 3–5 tools per agent; delegate to narrower specialists (Exception: Serena MCP navigation tools — all 8 entries count as one navigation capability for this limit.) |
+`ListAgents` enumerates what is reachable. Its rows also include your other
+local Claude Code sessions and, while Remote Control is connected, sessions
+on your other machines — those are independent sessions, governed by the
+separate-worktrees rule above, not orchestration targets.
