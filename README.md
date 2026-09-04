@@ -189,8 +189,8 @@ Model assignments:
 `legal-advisor`, `product-manager`, `project-manager`, `sales-engineer`,
 `scrum-master`, `technical-writer`, `ux-researcher`
 
-**09-meta-orchestration** (3 agents)
-`agent-installer`, `it-ops-orchestrator`, `memory-curator`
+**09-meta-orchestration** (2 agents)
+`agent-installer`, `it-ops-orchestrator`
 
 **10-research-analysis** (7 agents)
 `competitive-analyst`, `data-researcher`, `market-researcher`,
@@ -211,15 +211,6 @@ in `docs/skills-guide.md`. 17 skills are local-only — `book-draft`,
 personal writing work. `/sync-claude` strips all Serena MCP references on
 every sync (this machine runs no Serena server), and Mermaid remains the
 default diagramming tool rather than PlantUML.
-
-## Dependencies
-
-The following agents are sourced from external repos and should be
-updated when those repos change:
-
-| Agent | Source repo |
-|-------|-------------|
-| `agents/09-meta-orchestration/memory-curator.md` | [sseely/claude-memory](https://github.com/sseely/claude-memory) |
 
 ## Updating
 
