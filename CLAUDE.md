@@ -1,24 +1,51 @@
 # Claude Code — Global Instructions
 
-## Interaction Style
+## Verification
 
-- Be direct. No filler phrases ("Perfect!", "Great!", "Certainly!"), no pleasantries.
-- After completing a task, briefly summarize what was done and the reasoning behind any non-obvious decisions. Identify any agents used.
+Before answering questions about code, APIs, or libraries, use tools first:
+
+- **API/library behavior** → fetch the official docs (WebFetch) before answering
+- **File content** → Read the file; don't assume what it contains
+- **Recent facts** → WebSearch first; training data may be stale
+- **Uncertain** → state the uncertainty explicitly; don't fill gaps with guesses
+
+Confidence levels — declare these when the accuracy of a claim matters:
+
+- **HIGH**: Verified against a Tier 1-2 source retrieved this run (see
+  `rules/research-sources.md`).
+- **MEDIUM**: Single source, or strong training knowledge — add a caveat
+- **LOW**: Memory only, unverified — say so
+- **UNKNOWN**: Cannot verify — admit it rather than fabricate
+
+## Rules
+
+All rules live in `~/.claude/rules/` and load automatically; filenames say
+what each covers. The load-bearing five: **code-principles.md** (design +
+hook-enforced complexity limits), **security.md**, **parallelism.md**
+(orchestration), **model-routing.md** (model selection), **diagnosis.md**
+(observed defects). Diagrams default to Mermaid — see **diagrams.md**.
+
+## Diagnosis
+
+On an observed discrepancy (failing test, oracle mismatch, symptom vs. intent), enter diagnosis mode per `~/.claude/rules/diagnosis.md`: state the mechanism — cause, `file:line`, causal chain, what you ruled out — before any fix. Symptom gone ≠ done; not for greenfield.
 
 ## Complex Tasks
 
 For multi-part tasks or more than ~2 pages of output:
 1. Present an outline for review before executing
 2. Complete one section at a time
-3. Use TodoWrite to track progress
+3. Track progress in the mission brief's checkboxes; use TodoWrite only if the
+   session exposes it
 
 For features requiring 1-4 hours of autonomous work, use `/plan-mission` to generate a mission brief first.
+
+<!-- Code review (2026-09-02): /claude-api cost-optimize (2.1.247) exists but is unreferenced. Revisit when a cost audit is actually run. -->
 
 ## Skills
 
 Skills are invoked via the Skill tool when users type `/skill-name`. Proactively
 suggest the right skill when the user's request matches a trigger. Full reference
-with all triggers and agent categories: `~/.claude/rules/skills-guide.md`.
+with all triggers and agent categories: `docs/skills-guide.md`.
 
 **Key triggers — suggest these proactively:**
 | User intent | Skill |
@@ -38,6 +65,7 @@ with all triggers and agent categories: `~/.claude/rules/skills-guide.md`.
 | Sync with upstream claude-config | `/sync-claude` |
 | Test local web app with Playwright | `/webapp-testing` |
 | Code using `anthropic` SDK / prompt caching | `/claude-api` |
+| Atlassian Forge app work | `/forge-app` |
 | Update recipe counts (photos, GF status) | `/recount` |
 | Regenerate Jeanius Kitchen cookbook PDFs | `/build-cookbook` |
 | Update recipe app after adding/changing recipes | `/update-recipe-app` |
@@ -46,41 +74,19 @@ with all triggers and agent categories: `~/.claude/rules/skills-guide.md`.
 
 ## Agents
 
-Agents live in `~/.claude/agents/`. Invoke via the Agent tool with `subagent_type` matching the agent's `name`. Default to handling tasks directly; delegate when the task clearly falls within a specialist's domain. Agent descriptions are loaded automatically. Always announce which agent you are invoking and why before calling it.
+Agents live in `~/.claude/agents/`. Invoke via the Agent tool with `subagent_type` matching the agent's `name`. Default to handling tasks directly for tasks under ~30 min; delegate when the task clearly falls within a specialist's domain. Agent descriptions are loaded automatically. Always announce which agent you are invoking and why before calling it. Use Workflow (via `Workflow` tool) for multi-step parallel orchestration with deterministic control flow. Prefer Agent tool for individual specialist delegation. Workflow is user-opt-in only — never invoke unless the user explicitly requests it or a skill instructs it. `subagent_type: "agent-team"` is available for multi-agent collaboration alongside the Agent tool and Workflow.
 
 ## Multi-Agent Parallelism
 
 Plan before executing: list subtasks, mark dependencies, assign file ownership (one writer per file), batch independent work in parallel, sequence dependent batches. See `~/.claude/rules/parallelism.md` for full rules.
 
+## Session Notes
+
+Check `.agent-notes/` in the working directory before any task. Write observations during execution. See `~/.claude/rules/memory.md`.
+
 ## Commit Messages
 
 Conventional Commits, all lines ≤80 chars. Subject `<type>(<scope>): <desc>` ≤72 chars, lowercase, no period. See `~/.claude/rules/commits.md` for full spec.
-
-## Rules
-
-All rules live in `~/.claude/rules/`:
-- **code-principles.md** — YAGNI (design decisions, not spec fidelity), SOLID, no magic strings, native fetch
-- **security.md** — input validation, secrets handling, error hygiene
-- **testing.md** — TDD, 90/90/90 coverage, assertion quality
-- **testability.md** — pure functions, functional core/imperative shell, DI as mechanism
-- **commits.md** — Conventional Commits format and full spec
-- **parallelism.md** — multi-agent execution, file ownership, batching rules
-- **autonomous-execution.md** — mission briefs, quality gates, compaction recovery
-- **memory.md** — Mem0 usage, scoping, curator criteria
-- **lsp.md** — code navigation with typescript-lsp, pyright-lsp, rust-analyzer-lsp
-- **extended-thinking.md** — when to use extended thinking and how to request it
-- **logging.md** — structured JSON logs, log levels, required fields, no PII
-- **error-handling.md** — throw vs return, wrap at boundaries, message quality
-- **api-design.md** — resource naming, standard envelopes, versioning strategy
-- **observability.md** — SLO-first design, RED metrics, distributed tracing, alerting
-- **architecture.md** — blast radius layers, ADRs, fitness functions, reversibility
-- **research-sources.md** — 5-tier source hierarchy for technical claims and design decisions
-- **prompting-quality.md** — constraint keywords, specificity, instruction bloat, session hygiene
-
-## Agent Memory
-
-Local `.agent-notes/` observations + long-term Mem0 via MCP.
-The `memory-curator` agent handles promotion. See `~/.claude/rules/memory.md`.
 
 ## On Compaction
 
@@ -88,6 +94,12 @@ CLAUDE.md is automatically reloaded from disk after compaction —
 it survives verbatim. Instructions lost after compaction were given
 only in conversation, not written to CLAUDE.md.
 
-A `PostCompact` hook injects `~/.claude/post-compact-context.md`
-for content that isn't in any instruction file: the autonomous
-execution recovery sequence.
+A `PostCompact` hook injects `~/.claude/post-compact-context.md`,
+which restores 5 sections of condensed `rules/` content: autonomous
+execution recovery, model routing, commit format, autonomous
+restraint, and batch close-out.
+
+## Interaction Style
+
+- Be direct. No filler phrases ("Perfect!", "Great!", "Certainly!"), no pleasantries.
+- After completing a task, briefly summarize what was done and the reasoning behind any non-obvious decisions. Identify any agents used.

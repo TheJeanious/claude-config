@@ -1,5 +1,6 @@
 # Claude Code runtime state
 .DS_Store
+.claude/
 backups/
 cache/
 claude.json
@@ -8,6 +9,7 @@ downloads/
 file-history/
 history.jsonl
 ide/
+image-cache/
 mcp-needs-auth-cache.json
 paste-cache/
 plans/
@@ -21,8 +23,28 @@ statsig/
 tasks/
 todos/
 
+# Per-agent memory (machine-local, not synced)
+agent-memory/
+
 # Hook runtime state (turn timestamps, etc.)
 .runtime/
+
+# Bytecode from exercising the python quality gate (hooks/check-complexity.py)
+__pycache__/
+hooks/.venv/
+
+# Daemon / background-agent runtime state (contains secrets — control.key,
+# auth/ — and PII in telemetry; must never be committed)
+daemon/
+daemon.lock
+daemon.log
+daemon.status.json
+daemon-auth-*
+jobs/
+logs/
+telemetry/
+chrome/
+.last-update-result.json
 
 # MCP config has machine-specific paths
 .mcp.json
@@ -32,6 +54,5 @@ skills/doc-pdf/
 skills/doc-docx/
 skills/doc-pptx/
 skills/doc-xlsx/
-.claude/
-hooks/.venv/
-__pycache__/
+
+.serena/cache/
