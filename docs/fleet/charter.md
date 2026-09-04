@@ -1,12 +1,12 @@
 # Fleet Charter
 
-> Adapted from `sseely/claude-config` on 2026-09-03. The counts in this file
-> describe the upstream fleet as of 2026-08-09 and are not refreshed here;
-> current counts are refreshed by `scripts/gen-fleet-inventory.py` output in
-> `inventory.md`.
+> Adapted from `sseely/claude-config` on 2026-09-03. The opening counts below
+> are this repo's, taken from `scripts/gen-fleet-inventory.py` output on
+> 2026-09-03; the narrative that follows describes the upstream fleet as of
+> 2026-08-09. Current counts live in `inventory.md`, not here.
 
-This is the "why" document for the 130 agents, 29 skills, 12 hooks, and 24
-rule files under `~/.claude` (baseline captured 2026-08-09). It exists
+This is the "why" document for the 132 agents, 42 skills, 13 hooks, and 25
+rule files under `~/.claude` (counts captured 2026-09-03). It exists
 because `docs/nist-ai-rmf/crosswalk.md` carried three rows — MAP 1.3, MAP
 1.4, MAP 3.4 — that named the same gap three ways: nothing stated the
 mission for this AI tooling, what it's expected to deliver, or how anyone
