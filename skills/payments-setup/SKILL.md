@@ -5,9 +5,9 @@ user-invocable: true
 allowed-tools: Read, Write, Edit, Bash, Glob, Grep, WebFetch, WebSearch
 ---
 
-# /payments-setup
+Model routing: Sonnet for implementation steps; WebFetch verification steps need no routing.
 
-Model routing: Sonnet for implementation; Haiku for verification/scoring; Opus only for explicit architectural decisions.
+# /payments-setup
 
 Scaffold Stripe Checkout + coupon system into a Cloudflare Workers + Neon
 PostgreSQL + React/Vite project. Implements: session packs (pre-paid credits),

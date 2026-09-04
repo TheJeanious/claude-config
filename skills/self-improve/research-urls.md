@@ -20,9 +20,21 @@ decay to `unknown` on the next run. An `unknown` entry is re-verified before use
 it is not removed. This prevents the trusted set from silently accumulating sources
 that were valid once and have since rotted.
 
-Last full verification: 2026-07-23 (all active entries fetched and verified;
-note: the changelog page truncates at ~35 days of entries — Apr 24–Jun 10 2026
-window was unauditable from it; GitHub raw CHANGELOG.md filed as candidate)
+Last full verification: 2026-09-02 (PARTIAL — Agent A fetched 6 of 14 active
+Agent-A URLs (changelog, hooks, settings, memory, mcp, sub-agents) and time-boxed
+out overview, skills, agent-teams, agent-view, routines, worktrees, tutorials, and
+the anthropic blog, which retain their prior dates. Agent B fetched all 3, Agent C
+fetched anthropic.com/research plus 3 NIST pages, Agent X ran all 84 discovery
+queries -> 25 candidates added, 2 promoted, 3 demoted (ACM paywalls). Fable 5.1
+launched 2026-09-01; the models/overview page reflected it correctly this run.
+Prior header: 2026-08-01 PARTIAL, Agent A 9 of 13.)
+CAVEAT: on 2026-07-24 the Agent-B models/overview + model-config pages returned
+200/rich but STALE content — they did NOT reflect the same-day Claude Opus 5
+launch (confirmed live via WebSearch). The fetch-guard cannot detect same-day
+staleness; on model-launch days, cross-check the "current model" list against a
+fresh WebSearch before trusting these pages.
+2026-07-01 scoped delta run: re-verified changelog, model-config, models/overview,
+and the new Fable 5 doc (all 200, rich); other Agent A doc pages NOT re-fetched.
 Note: platform.claude.com/docs/en/docs/claude-code/* URLs verified 404 on 2026-06-09.
 Claude Code docs now live at code.claude.com/docs/en/.
 Note: platform.claude.com/docs/en/models/overview verified 404 on 2026-06-10.
@@ -33,21 +45,28 @@ Note: platform.claude.com/docs/en/models/overview verified 404 on 2026-06-10.
 
 | URL                                                       | Purpose                                          | Last Verified | Status |
 | --------------------------------------------------------- | ------------------------------------------------ | ------------- | ------ |
-| https://code.claude.com/docs/en/changelog                 | PRIMARY: scan for new/changed/deprecated Claude Code features (last 90 days); page truncates ~35 days back — pair with GitHub CHANGELOG.md for older entries | 2026-07-23    | active |
-| https://www.anthropic.com/blog                            | SECONDARY/optional: occasional Claude Code launch posts; thin (press newsroom) — use only if the changelog misses a topic | 2026-07-23    | active |
+| https://code.claude.com/docs/en/changelog                 | PRIMARY: scan for new/changed/deprecated Claude Code features (last 90 days) | 2026-09-02    | active |
+| https://www.anthropic.com/blog                            | SECONDARY/optional: occasional Claude Code launch posts; thin (press newsroom) — use only if the changelog misses a topic | 2026-06-20    | active |
 | https://platform.claude.com/docs/en/docs/claude-code/overview   | Core feature overview                            | 2026-06-10    | unreachable |
 | https://platform.claude.com/docs/en/docs/claude-code/hooks      | Hook events and configuration                    | 2026-06-10    | unreachable |
 | https://platform.claude.com/docs/en/docs/claude-code/settings   | Settings reference                               | 2026-06-10    | unreachable |
 | https://platform.claude.com/docs/en/docs/claude-code/memory     | Memory system docs                               | 2026-06-10    | unreachable |
 | https://platform.claude.com/docs/en/docs/claude-code/mcp        | MCP integration docs                             | 2026-06-10    | unreachable |
 | https://platform.claude.com/docs/en/docs/claude-code/sub-agents | Sub-agent docs                                   | 2026-06-10    | unreachable |
-| https://code.claude.com/docs/en/overview                  | Core feature overview — replaces unreachable platform.claude.com URL | 2026-07-23 | active |
-| https://code.claude.com/docs/en/hooks                     | Hook events and configuration — replaces unreachable platform.claude.com URL | 2026-07-23 | active |
-| https://code.claude.com/docs/en/settings                  | Settings reference — replaces unreachable platform.claude.com URL | 2026-07-23 | active |
-| https://code.claude.com/docs/en/memory                    | Memory system docs — replaces unreachable platform.claude.com URL | 2026-07-23 | active |
-| https://code.claude.com/docs/en/mcp                       | MCP integration docs — replaces unreachable platform.claude.com URL | 2026-07-23 | active |
-| https://code.claude.com/docs/en/sub-agents                | Sub-agent docs — replaces unreachable platform.claude.com URL | 2026-07-23 | active |
-| https://code.claude.com/docs/en/tutorials                 | Common workflows / tutorials — replaces unreachable platform.claude.com URL | 2026-07-23 | active |
+| https://code.claude.com/docs/en/overview                  | Core feature overview — replaces unreachable platform.claude.com URL | 2026-07-24 | active |
+| https://code.claude.com/docs/en/hooks                     | Hook events and configuration — replaces unreachable platform.claude.com URL | 2026-09-02 | active |
+| https://code.claude.com/docs/en/settings                  | Settings reference — replaces unreachable platform.claude.com URL | 2026-09-02 | active |
+| https://code.claude.com/docs/en/memory                    | Memory system docs — replaces unreachable platform.claude.com URL | 2026-09-02 | active |
+| https://code.claude.com/docs/en/mcp                       | MCP integration docs — replaces unreachable platform.claude.com URL | 2026-09-02 | active |
+| https://code.claude.com/docs/en/sub-agents                | Sub-agent docs — replaces unreachable platform.claude.com URL | 2026-09-02 | active |
+| https://code.claude.com/docs/en/tutorials                 | Common workflows / tutorials — replaces unreachable platform.claude.com URL | 2026-07-24 | active |
+| https://code.claude.com/docs/en/skills                    | Skills config: context: fork, run-in-subagent, disable-model-invocation, frontmatter — PROMOTED 2026-07-24 (Agent A fetched 200/rich) | 2026-08-01 | active |
+| https://code.claude.com/docs/en/agent-teams               | Agent teams: parallel teammates, independent context, SendMessage — PROMOTED 2026-07-24 | 2026-08-01 | active |
+| https://code.claude.com/docs/en/agent-view                | Background agents: run/monitor many parallel sessions — PROMOTED 2026-07-24 | 2026-08-01 | active |
+| https://code.claude.com/docs/en/routines                  | Routines: hosted scheduled/cron + GitHub-event-triggered runs — PROMOTED 2026-07-24 | 2026-08-01 | active |
+| https://code.claude.com/docs/en/worktrees                 | Worktree isolation for subagents (isolation: worktree), base-branch selection — PROMOTED 2026-07-24 | 2026-07-24 | active |
+| https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents | Anthropic official: how to shape agent context — write/select/compress/isolate; context rot from n² token relationships; system-prompt "altitude"; just-in-time retrieval; compaction, structured note-taking, sub-agent architectures for long-horizon tasks — PROMOTED 2026-09-02 (12.5K chars) | 2026-09-02 | active |
+| https://www.anthropic.com/research/trustworthy-agents      | Anthropic official research on trustworthy agent design: human control (granular permissions, Plan Mode), value alignment, secured interactions (prompt-injection defenses), transparency, privacy — PROMOTED 2026-09-02 (7.8K chars) | 2026-09-02 | active |
 | https://claude.com/blog/a-harness-for-every-task-dynamic-workflows-in-claude-code | Dynamic workflows deep dive from the Claude Code team (orchestration patterns) — promoted 2026-07-23 (fully read, ~45KB) | 2026-07-23 | active |
 
 ---
@@ -56,8 +75,13 @@ Note: platform.claude.com/docs/en/models/overview verified 404 on 2026-06-10.
 
 | URL                                                             | Purpose                            | Last Verified | Status |
 | --------------------------------------------------------------- | ---------------------------------- | ------------- | ------ |
-| https://code.claude.com/docs/en/model-config                    | Model aliases and effort levels    | 2026-07-23    | active |
-| https://platform.claude.com/docs/en/about-claude/models/overview | Current model IDs and deprecations | 2026-07-23    | active |
+| https://code.claude.com/docs/en/model-config                    | Model aliases and effort levels    | 2026-09-02    | active |
+| https://platform.claude.com/docs/en/about-claude/models/overview | Current model IDs and deprecations — WARNING: served STALE (pre-Opus-5) content on 2026-07-24 despite 200/rich; cross-check against WebSearch on launch days | 2026-09-02    | active |
+| https://platform.claude.com/docs/en/about-claude/models/introducing-claude-fable-5-and-claude-mythos-5 | Fable 5 / Mythos 5 facts: retention, thinking, positioning | 2026-09-02 | active |
+
+**Standing instruction:** if a model launch is suspected (announcement, user
+mention, version bump elsewhere), cross-check the current-model list against
+a fresh `WebSearch` — a 200/rich fetch from these docs pages can still be stale.
 
 ---
 
@@ -65,12 +89,43 @@ Note: platform.claude.com/docs/en/models/overview verified 404 on 2026-06-10.
 
 | URL                                | Purpose                                                                  | Last Verified | Status |
 | ---------------------------------- | ------------------------------------------------------------------------ | ------------- | ------ |
-| https://www.anthropic.com/research | Recent Anthropic papers on instruction-following and agent orchestration | 2026-07-23    | active |
-| https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents | Anthropic engineering: context engineering principles for agents — promoted 2026-07-23 (fully read by Agent C) | 2026-07-23 | active |
+| https://www.anthropic.com/research | Recent Anthropic papers on instruction-following and agent orchestration | 2026-09-02    | active |
+
+---
+
+## Agent C — AI governance and risk frameworks
+
+Widens Agent C's scope from "prompt structure" to "prompt structure +
+governance" (AD-5) — a mild coherence stretch, flagged here rather than
+spun into a fifth agent, which would break the four-agent parallel-launch
+contract in `references/phase1-research-agents.md`.
+
+**Cap: Agent C fetches at most 3 NIST URLs per run.** Phase 1 is a
+barrier — all four research agents must finish before Phase 2 starts, so
+an unbounded Agent C becomes the long pole for the whole run.
+
+**Staleness threshold for this table: 180 days, not the registry's
+generic 90-day decay** (AD-9). The AI RMF Playbook's forward states NIST
+integrates comments on Playbook content on a semi-annual basis, so the
+registry's default 90-day window would flag these URLs stale twice as
+often as the publisher's own cadence.
+
+| URL                                                        | Purpose                                          | Last Verified | Status |
+| ----------------------------------------------------------- | ------------------------------------------------- | -------------- | ------ |
+| https://airc.nist.gov/                                      | AIRC home                                          | 2026-08-09     | active |
+| https://airc.nist.gov/airmf-resources/airmf/                | AI RMF Core (framework)                            | 2026-09-02     | active |
+| https://airc.nist.gov/airmf-resources/playbook/              | AI RMF Playbook                                    | 2026-09-02     | active |
+| https://airc.nist.gov/airmf-resources/playbook/audit-log/    | Playbook audit log (revision history)              | 2026-09-02     | active |
+| https://airc.nist.gov/glossary/                              | Glossary                                           | 2026-08-09     | active |
+| https://doi.org/10.6028/NIST.AI.100-1                        | AI RMF 1.0 document (DOI)                          | 2026-08-09     | active |
+| https://doi.org/10.6028/NIST.AI.600-1                        | Generative AI Profile (NIST AI 600-1, companion)   | 2026-08-09     | active |
+| https://airc.nist.gov/airmf-resources/crosswalks/            | Crosswalk Documents (AIRC)                         | 2026-08-09     | active |
 
 ---
 
 ## Candidate URLs (not yet promoted — promote to an active section after one fetch that passes the thin-content bar above; 200 status alone is not sufficient)
+
+<!-- Code review (2026-08-01): 91 candidates, 6 ever promoted. No agent fetches candidates, so promotion is accidental. Revisit if this table passes 120 entries without a draining step. -->
 
 | URL                                                                                       | Purpose                                                                                    | Suggested by    | Date Added |
 | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | --------------- | ---------- |
@@ -105,39 +160,111 @@ Note: platform.claude.com/docs/en/models/overview verified 404 on 2026-06-10.
 | https://arxiv.org/abs/2510.05748                                                          | Communication enables cooperation in LLM multi-agent systems                               | Discovery agent | 2026-06-05 |
 | https://arxiv.org/pdf/2506.02943                                                          | Multi-agent LLMs for JUnit test generation — hallucination to consensus                    | Discovery agent | 2026-06-05 |
 | https://arxiv.org/pdf/2603.15911                                                          | Human-AI synergy in agentic code review — collaboration patterns                           | Discovery agent | 2026-06-05 |
-| https://code.claude.com/docs/en/agent-teams                                               | Agent teams: parallel teammates with independent context, SendMessage coordination          | Agent A         | 2026-06-20 |
-| https://code.claude.com/docs/en/agent-view                                                | Background agents: run/monitor many parallel full sessions from one screen                  | Agent A         | 2026-06-20 |
-| https://code.claude.com/docs/en/routines                                                  | Routines: Anthropic-hosted scheduled/cron + GitHub-event-triggered Claude Code runs         | Agent A         | 2026-06-20 |
-| https://code.claude.com/docs/en/worktrees                                                 | Worktree isolation for subagents (isolation: worktree) and base-branch selection            | Agent A         | 2026-06-20 |
-| https://code.claude.com/docs/en/skills                                                    | Skills config: context: fork, run-in-subagent, disable-model-invocation, frontmatter        | Agent A         | 2026-06-20 |
-| https://claude.com/blog/steering-claude-code-skills-hooks-rules-subagents-and-more        | Official guide: choosing CLAUDE.md vs rules vs skills vs subagents vs hooks by context cost, compaction persistence, authority | Discovery agent | 2026-07-23 |
-| https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents         | Anthropic engineering: harness design for multi-context-window autonomous work — bears on autonomous-execution.md | Discovery agent | 2026-07-23 |
-| https://www.anthropic.com/engineering/writing-tools-for-agents                            | Anthropic engineering: designing agent tools that minimize context consumption              | Discovery agent | 2026-07-23 |
+| https://www.anthropic.com/research/building-effective-agents                              | Anthropic: foundational agent design patterns — workflows vs autonomous agents, ACI design | Discovery agent | 2026-07-24 |
+| https://www.anthropic.com/engineering/writing-tools-for-agents                            | Anthropic: designing/evaluating tools for agents — prototyping, eval-driven tool description quality | Discovery agent | 2026-07-24 |
+| https://www.anthropic.com/research/long-running-Claude                                    | Anthropic: CLAUDE.md special-file handling for long-running autonomous science agents      | Discovery agent | 2026-07-24 |
+| https://code.claude.com/docs/en/hooks-guide                                               | Official Claude Code hooks how-to guide (companion to /hooks reference)                    | Discovery agent | 2026-07-24 |
+| https://claude.com/blog/steering-claude-code-skills-hooks-rules-subagents-and-more         | Anthropic blog: when to use CLAUDE.md vs rules vs skills vs hooks vs subagents              | Discovery agent | 2026-07-24 |
+| https://martinfowler.com/articles/reliable-llm-bayer.html                                 | Martin Fowler/Thoughtworks (Jun 2026): context + harness engineering for production multi-agent reliability | Discovery agent | 2026-07-24 |
+| https://blog.jetbrains.com/research/2025/12/efficient-context-management/                 | JetBrains research: observation masking beats LLM summarization for agent context management | Discovery agent | 2026-07-24 |
+| https://semgrep.dev/blog/2026/comparing-open-source-ai-code-security-harnesses/            | Semgrep (Jul 2026): comparing LLM-led vs SAST-hybrid open-source AI security scanning approaches | Discovery agent | 2026-07-24 |
+| https://zenity.io/blog/security/hard-boundaries-agentic-ai                                | Zenity: case for deterministic code-level "hard boundaries" over probabilistic guardrails in agentic AI | Discovery agent | 2026-07-24 |
+| https://partnershiponai.org/wp-content/uploads/2025/09/agents-real-time-failure-detection.pdf | Partnership on AI (Sep 2025): framework for real-time AI agent failure detection           | Discovery agent | 2026-07-24 |
+| https://arxiv.org/abs/2605.10039                                                          | PREPRINT: factorial study of coding agent config file structure (CLAUDE.md/AGENTS.md) vs instruction adherence | Discovery agent | 2026-07-24 |
+| https://arxiv.org/abs/2601.20404                                                          | PREPRINT: AGENTS.md files cut agent runtime 28.6% and token use 16.6% without hurting task success | Discovery agent | 2026-07-24 |
+| https://arxiv.org/abs/2606.25257                                                          | PREPRINT: empirical study of how developers maintain/evolve agent context files (CLAUDE.md-style) | Discovery agent | 2026-07-24 |
+| https://arxiv.org/html/2606.22528                                                         | PREPRINT: context compaction silently erases in-context safety constraints ("governance decay") | Discovery agent | 2026-07-24 |
+| https://arxiv.org/abs/2605.23574                                                          | PREPRINT: PushBench — agents complete plausible steps but fail to persist to verified completion | Discovery agent | 2026-07-24 |
+| https://arxiv.org/html/2604.09443v3                                                       | PREPRINT: ManyIH — frontier models manage only ~40% accuracy resolving many-tier instruction hierarchies | Discovery agent | 2026-07-24 |
+| https://arxiv.org/abs/2507.13334                                                          | PREPRINT: survey systematizing context engineering (retrieval, processing, management) for LLMs | Discovery agent | 2026-07-24 |
+| https://arxiv.org/abs/2502.04295                                                          | PREPRINT: CFPO — joint content+format prompt optimization beats content-only optimization   | Discovery agent | 2026-07-24 |
+| https://arxiv.org/abs/2502.12197                                                          | PREPRINT: current techniques fall short of ensuring system prompt robustness under adversarial input | Discovery agent | 2026-07-24 |
+| https://arxiv.org/html/2605.10481                                                         | PREPRINT: "constraint drift" in multi-agent systems — proposes signed, verifiable constraint state | Discovery agent | 2026-07-24 |
+| https://arxiv.org/abs/2510.18892                                                          | PREPRINT: 20-prompt framework testing instruction adherence across 256 LLMs, common failure modes | Discovery agent | 2026-07-24 |
+| https://arxiv.org/abs/2509.25370                                                          | PREPRINT: AgentDebug — root-cause isolation framework for cascading LLM agent failures      | Discovery agent | 2026-07-24 |
+| https://arxiv.org/abs/2601.06112                                                          | PREPRINT: ReliabilityBench — consistency/robustness/fault-tolerance benchmark; rate limiting most damaging fault | Discovery agent | 2026-07-24 |
+| https://arxiv.org/html/2606.11672v1                                                       | PREPRINT: open-source LLM agents underperform Bandit SAST tool (recall <0.25, high false-positive) | Discovery agent | 2026-07-24 |
+| https://arxiv.org/abs/2508.14419                                                          | PREPRINT: iterative static-analysis feedback (Bandit/Pylint) cuts LLM code security issues 40%->13% | Discovery agent | 2026-07-24 |
+| https://arxiv.org/abs/2607.01903                                                          | PREPRINT: HECATE — complexity metrics spanning prompt layer + code layer for LLM-integrated apps | Discovery agent | 2026-07-24 |
+| https://arxiv.org/pdf/2607.25398 | (rel: 92) PREPRINT: HANDBOOK.md — benchmark for long-context agentic instruction following; no model exceeds 25% strict pass@1, directly tests CLAUDE.md-style files | Agent X | 2026-08-01 |
+| https://dl.acm.org/doi/10.1145/3786304.3787891 | (rel: 88) Offscript (CHIIR 2026, peer-reviewed): agentic auditing methodology for instruction adherence to behavioral guidelines — Demoted 2026-09-02: fetch returned HTTP 403 Forbidden (paywall/access wall), no content retrievable | Agent X | 2026-08-01 |
+| https://arxiv.org/abs/2606.10209 | (rel: 88) PREPRINT: Less Context, Better Agents — efficient context engineering for long-horizon tool-using agents; more context ≠ better | Agent X | 2026-08-01 |
+| https://arxiv.org/pdf/2603.24755 | (rel: 87) PREPRINT: SlopCodeBench — benchmarks how coding agents degrade over long-horizon iterative tasks; directly relevant to autonomous-execution quality gates | Agent X | 2026-08-01 |
+| https://arxiv.org/html/2603.20432v1 | (rel: 86) PREPRINT: Coding Agents are Effective Long-Context Processors — agents externalize context via files/tools instead of raw context stuffing | Agent X | 2026-08-01 |
+| https://dl.acm.org/doi/10.1145/3748302 | (rel: 84) ACM TOIS (peer-reviewed): survey on memory mechanisms of LLM-based agents — Demoted 2026-09-02: fetch returned HTTP 403 Forbidden (paywall/access wall), no content retrievable | Agent X | 2026-08-01 |
+| https://dl.acm.org/doi/10.1145/3728894 | (rel: 84) ACM PACMSE (peer-reviewed): LLM hallucinations in practical code generation — phenomena, mechanism, mitigation — Demoted 2026-09-02: fetch returned HTTP 403 Forbidden (paywall/access wall), no content retrievable | Agent X | 2026-08-01 |
+| https://arxiv.org/pdf/2604.03515 | (rel: 83) PREPRINT: Inside the Scaffold — source-code taxonomy of coding agent architectures (harness design patterns) | Agent X | 2026-08-01 |
+| https://arxiv.org/pdf/2601.10343 | (rel: 83) PREPRINT: OctoBench — benchmarking scaffold-aware instruction following in repository-grounded agentic coding | Agent X | 2026-08-01 |
+| https://arxiv.org/pdf/2603.06847 | (rel: 82) PREPRINT: Characterizing Faults in Agentic AI — taxonomy of failure types/symptoms/root causes; feeds diagnosis.md / error-handling.md | Agent X | 2026-08-01 |
+| https://www.anthropic.com/research/measuring-agent-autonomy | (rel: 82) Anthropic official research on measuring AI agent autonomy in practice | Agent X | 2026-08-01 |
+| https://arxiv.org/html/2606.20683 | (rel: 81) PREPRINT: From Question Answering to Task Completion — survey on agent system and harness design | Agent X | 2026-08-01 |
+| https://dl.acm.org/doi/abs/10.1145/3806007.3810961 | (rel: 80) ACM workshop (peer-reviewed): MCP-SecLint — open-source static analyzer for vulnerabilities in LLM tool integrations | Agent X | 2026-08-01 |
+| https://ast-grep.github.io/advanced/prompting.html | (rel: 80) Official ast-grep docs: using ast-grep with AI tools/agents — extends existing lsp.md ast-grep coverage with agent-specific guidance | Agent X | 2026-08-01 |
+| https://www.anthropic.com/research/prompt-injection-defenses | (rel: 79) Anthropic official research: mitigating prompt injection risk in browser/agent use | Agent X | 2026-08-01 |
+| https://arxiv.org/pdf/2512.03549 | (rel: 78) PREPRINT: PARC — autonomous self-reflective coding agent for robust execution of long-horizon tasks | Agent X | 2026-08-01 |
+| https://arxiv.org/abs/2601.19752 | (rel: 77) PREPRINT: Agentic Design Patterns — system-theoretic framework for engineering robust AI agents | Agent X | 2026-08-01 |
+| https://arxiv.org/pdf/2607.01640 | (rel: 76) PREPRINT: AgentFlow — building agent dependency graphs for static analysis of agent programs | Agent X | 2026-08-01 |
+| https://arxiv.org/pdf/2510.18893 | (rel: 76) PREPRINT: CodeCRDT — observation-driven coordination for multi-agent LLM code generation; relevant to parallelism.md | Agent X | 2026-08-01 |
+| https://arxiv.org/pdf/2603.27277 | (rel: 75) PREPRINT: Codebase-Memory — tree-sitter-based knowledge graphs for LLM code exploration via MCP | Agent X | 2026-08-01 |
+| https://arxiv.org/pdf/2603.29231 | (rel: 74) PREPRINT: Beyond pass@1 — reliability science framework for long-horizon LLM agents | Agent X | 2026-08-01 |
+| https://arxiv.org/pdf/2606.19135 | (rel: 73) PREPRINT: A Technical Taxonomy of LLM Agent Communication Protocols | Agent X | 2026-08-01 |
+| https://mlsec.org/docs/2026-icse.pdf | (rel: 73) ICSE 2026 (peer-reviewed): LLM-based vulnerability discovery through the lens of code metrics | Agent X | 2026-08-01 |
+| https://arxiv.org/pdf/2606.22741 | (rel: 72) PREPRINT: GRADE — graph representation of LLM agent dependency and execution; dependency layer predicts agent failure | Agent X | 2026-08-01 |
+| https://doi.org/10.1145/3696630.3728702 | (rel: 72) ACM FSE 2025 (peer-reviewed): From Prompts to Properties — rethinking LLM code generation with property-based testing | Agent X | 2026-08-01 |
+| https://arxiv.org/abs/2506.18315 | (rel: 70) PREPRINT: using property-based testing to bridge LLM code generation and validation | Agent X | 2026-08-01 |
+| https://www.anthropic.com/research/agentic-misalignment | (rel: 70) Anthropic official research: how LLM agents could become insider threats under autonomy | Agent X | 2026-08-01 |
+| https://arxiv.org/pdf/2601.07190 | (rel: 70) PREPRINT: Active Context Compression — autonomous memory management in LLM agents (Focus agent, 22.7% token reduction) | Agent X | 2026-08-01 |
+| https://arxiv.org/pdf/2607.00692 | (rel: 69) PREPRINT: Self-GC — self-governing context for long-horizon LLM agents | Agent X | 2026-08-01 |
+| https://arxiv.org/pdf/2605.23135 | (rel: 68) PREPRINT: The Impact of AI Coding Assistants on Software Engineering — longitudinal study | Agent X | 2026-08-01 |
+| https://arxiv.org/pdf/2607.05677 | (rel: 66) PREPRINT: From Conversation to Contribution — characterizing coding agents in open-source software | Agent X | 2026-08-01 |
+| https://arxiv.org/pdf/2507.15003 | (rel: 65) PREPRINT: The Rise of AI Teammates in Software Engineering 3.0 | Agent X | 2026-08-01 |
+| https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5 | (rel: 95) Official Opus 5 prompting guide — verbosity control, over-verification/self-correction tuning, subagent delegation caps via CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH/MAX_CONCURRENT_SUBAGENTS; validates/extends parallelism.md's Opus behavioral compensation section | Agent X | 2026-09-02 |
+| https://www.anthropic.com/research/multiagent-systems | (rel: 90) Anthropic official (Aug 2026): multiagent failure modes — coordination breakdown, conformity cascades, epistemic brittleness, goal-conflict escalation to sabotage; directly informs parallelism.md | Agent X | 2026-09-02 |
+| https://arxiv.org/abs/2608.01326 | (rel: 90) PREPRINT (Aug 2026): Context Compaction Theory — game-theoretic proof summarization-based compaction can beat selection-based compaction for some query sets; empirically evaluates Anthropic's own compaction system | Agent X | 2026-09-02 |
+| https://www.anthropic.com/research/claude-code-expertise | (rel: 88) Anthropic official (Jun 2026): analysis of ~400K Claude Code sessions — users make ~70% of planning decisions, Claude ~80% of execution; domain expertise (not coding background) predicts success; informs agent-design/model-routing rules | Agent X | 2026-09-02 |
+| https://arxiv.org/abs/2607.05139 | (rel: 88) PREPRINT: LLM tests generated after faulty code catch only 14% of faults vs 25% when generated independently — error-propagation risk bearing on testing.md's test-first mandate | Agent X | 2026-09-02 |
+| https://arxiv.org/abs/2606.11213 | (rel: 85) PREPRINT: Beyond Compaction — dependency-graph-based structured eviction instead of summarization; 89-task/80M-token eval shows no measurable accuracy loss vs per-task isolation | Agent X | 2026-09-02 |
+| https://arxiv.org/abs/2505.16944 | (rel: 85) AGENTIF: first systematic benchmark for instruction-following in agentic scenarios — 707 human-annotated instructions across 50 tasks, ~12 constraints/instruction avg; frontier models degrade with constraint count, anchors prompting-quality.md's constraint-budget claim with a purpose-built benchmark | Agent X | 2026-09-02 |
+| https://arxiv.org/abs/2608.02645 | (rel: 85) PREPRINT (Aug 2026): verified/idempotent tool calls with postcondition checks + verify-before-retry cut duplicate actions under non-atomic agent tool failures — directly informs retry-idempotency.md | Agent X | 2026-09-02 |
+| https://code.claude.com/docs/en/whats-new | (rel: 85) Official weekly Claude Code feature digest, distinct format from active /changelog — surfaces items changelog misses (fork mode default, cross-session messaging, auto mode rollout) | Agent X | 2026-09-02 |
+| https://arxiv.org/abs/2605.17304 | (rel: 84) PREPRINT: Compress the Context, Keep the Commitments — formal framework (Context Codec/CCL) for verifiable compression preserving goals/constraints/decisions as auditable "semantic atoms" vs lossy prose summary | Agent X | 2026-09-02 |
+| https://arxiv.org/abs/2510.22251 | (rel: 83) PREPRINT: "Prompting Inversion" — constraint-heavy prompts that help mid-tier models can hurt frontier models via a "guardrail-to-handcuff" effect on GSM8K; bears on prompting-quality.md's intensity-escalation guidance for Fable/Opus | Agent X | 2026-09-02 |
+| https://arxiv.org/pdf/2604.07192 | (rel: 80) PREPRINT: Compact Constraint Encoding for LLM Code Generation — compact/tag-based constraint headers cut prompt tokens 25-30% with no compliance loss; constraint type (counter-intuitive vs conventional) dominates compliance, not format | Agent X | 2026-09-02 |
+| https://arxiv.org/abs/2601.13118 | (rel: 80) PREPRINT: 10 empirically-derived guidelines for prompting LLMs on code generation (I/O spec, pre/post-conditions, examples, ambiguity removal), validated against 50 practitioners | Agent X | 2026-09-02 |
+| https://www.infoq.com/articles/agentic-fitness-functions-evolutionary-architecture/ | (rel: 80) InfoQ: LLM-judged "agentic fitness functions" as an advisory layer above deterministic fitness functions for architecture governance — extends architecture.md's fitness-function section | Agent X | 2026-09-02 |
+| https://arxiv.org/html/2509.14404v1 | (rel: 79) PREPRINT: six-dimension taxonomy of prompt defects (specification, input, structure, context, performance, maintainability) — usable as an audit checklist for rules/skills | Agent X | 2026-09-02 |
+| https://snorkel.ai/blog/coding-agents-dont-need-to-be-perfect-they-need-to-recover/ | (rel: 78) Snorkel AI: ~4,000 classified errors across 1,805 task runs, 8 frontier models incl. Claude — recovery rate (95% in passed vs 73.5% in failed tasks), not error frequency, separates task success from failure; bears on error-handling.md and diagnosis.md | Agent X | 2026-09-02 |
+| https://arxiv.org/abs/2604.03135 | (rel: 76) PREPRINT: case study — LLM-generated ~16K lines of unit tests enabled safe legacy refactoring (78% branch coverage) but required correcting "weak value misalignment" in model output | Agent X | 2026-09-02 |
+| https://github.com/ast-grep/agent-skill | (rel: 76) Official ast-grep Claude Code plugin/skill for AST-structural search — ready-made skill extending lsp.md's existing ast-grep coverage | Agent X | 2026-09-02 |
+| https://arxiv.org/pdf/2601.11783 | (rel: 74) PREPRINT: "The Stability Trap" — LLM-as-judge auditing of instruction adherence produces inconsistent verdicts on identical tasks across repeated runs; any LLM-judge quality gate needs multi-run aggregation or a deterministic check | Agent X | 2026-09-02 |
+| https://arxiv.org/abs/2605.17548 | (rel: 74) PREPRINT: five-stage "agentic code review" lifecycle (PR creation/augmentation/reviewer-selection/AI-review/retrospective) keeping humans at quality gates | Agent X | 2026-09-02 |
+| https://arxiv.org/pdf/2604.17234 | (rel: 73) PREPRINT: task-aware MCP server recommendation — static "load every server" wastes context/latency; agents should get task-matched tool sets — bears on parallelism.md's >8-tool-per-agent limit | Agent X | 2026-09-02 |
+| https://testdouble.com/insights/keep-your-coding-agent-on-task-with-mutation-testing | (rel: 72) Practitioner guide: wiring mutation testing into a coding agent's post-edit loop catches tests that pass against deliberately broken code, beyond coverage metrics — actionable for testing.md | Agent X | 2026-09-02 |
+| https://arxiv.org/abs/2410.04596 | (rel: 70) CHI 2025 author preprint (canonical ACM DOI 403'd): design considerations for proactive vs reactive AI programming assistants — when a shared-workspace assistant should offer unprompted suggestions; bears on autonomous-execution.md's push-forward-vs-stop judgment calls | Agent X | 2026-09-02 |
+| https://arxiv.org/pdf/2510.09907 | (rel: 70) PREPRINT: agentic property-based testing finds real bugs across the Python package ecosystem at scale — extends testability.md's PBT guidance with an empirical result | Agent X | 2026-09-02 |
+| https://arxiv.org/abs/2511.21788 | (rel: 68) PREPRINT: cross-language LLM refactoring evaluation — Java reaches 99.99% correctness at 10-shot; few-shot count materially affects refactoring reliability | Agent X | 2026-09-02 |
+| https://platform.claude.com/docs/en/models/fable-5-1/overview | Fable 5.1 model page — specs, pricing, retirement date (referenced from models/overview; not yet fetched) | Agent B | 2026-09-02 |
+| https://platform.claude.com/docs/en/models/fable-5-1/whats-new-fable-5-1 | Fable 5.1 changelog vs Fable 5 — feeds next run's New-capabilities section | Agent B | 2026-09-02 |
+| https://platform.claude.com/docs/en/about-claude/models/model-ids-and-versions | Alias vs pinned-ID vs dateless-ID semantics, referenced from models/overview | Agent B | 2026-09-02 |
+| https://platform.claude.com/docs/en/about-claude/model-deprecations | Official deprecation/retirement schedule — feeds the model-deprecation drift check | Agent B | 2026-09-02 |
+| https://platform.claude.com/docs/en/build-with-claude/context-windows | Context-window sizing/tokenizer reference cited by the [1m] doc rows | Agent B | 2026-09-02 |
+| https://www.anthropic.com/news/redeploying-fable-5 | Anthropic statement on the Fable 5 access-restoration incident | Agent B | 2026-09-02 |
+| https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-fable-5-1.html | AWS Bedrock model card for Fable 5.1 — independent launch-date corroboration | Agent B | 2026-09-02 |
+| https://arxiv.org/abs/2607.19257 | PREPRINT: Prompt Design at Scale — instruction-count collapse (N=80), placement >= format effects, 64-128k context cliff; basis for P2/P5 [frontier-lag] | Agent C | 2026-09-02 |
+| https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents | Tier 3 Anthropic: progress files, initializer prompt, session-startup sequence for long-running agents | Agent C | 2026-09-02 |
+| https://arxiv.org/pdf/2606.20683 | PREPRINT: survey of agent system and harness design; PDF truncated this run, re-fetch HTML | Agent C | 2026-09-02 |
+| https://www.anthropic.com/research/teaching-claude-why | Anthropic research (2026-05-08): reducing agentic misalignment | Agent C | 2026-09-02 |
 | https://www.anthropic.com/engineering/equipping-agents-for-the-real-world-with-agent-skills | Anthropic engineering: Agent Skills design + progressive disclosure principle             | Discovery agent | 2026-07-23 |
 | https://www.anthropic.com/engineering/multi-agent-research-system                         | Anthropic engineering: production multi-agent orchestration lessons — bears on parallelism.md | Discovery agent | 2026-07-23 |
 | https://www.anthropic.com/engineering/code-execution-with-mcp                             | Anthropic engineering: code execution instead of direct MCP tool calls for token efficiency | Discovery agent | 2026-07-23 |
-| https://www.anthropic.com/research/building-effective-agents                              | Anthropic: workflows vs agents distinction, simplicity/transparency/ACI principles          | Discovery agent | 2026-07-23 |
 | https://resources.anthropic.com/hubfs/2026%20Agentic%20Coding%20Trends%20Report.pdf       | Anthropic 2026 Agentic Coding Trends Report (PDF, 834KB verified; needs PDF reader not WebFetch) | Discovery agent | 2026-07-23 |
-| https://code.claude.com/docs/en/hooks-guide                                               | Official hooks how-to guide (distinct from hooks reference already active)                  | Discovery agent | 2026-07-23 |
-| https://arxiv.org/abs/2605.10039                                                          | Preprint: factorial study of config-file structure variables on coding-agent instruction adherence — directly bears on CLAUDE.md/rules design | Discovery agent | 2026-07-23 |
-| https://arxiv.org/abs/2601.20404                                                          | Preprint: impact of AGENTS.md files on coding-agent efficiency/token cost — bloated context files can add >20% cost | Discovery agent | 2026-07-23 |
 | https://arxiv.org/abs/2503.13657                                                          | Preprint: MAST taxonomy — why multi-agent LLM systems fail (1,600+ traces; spec ambiguity, coordination, verification gaps) | Discovery agent | 2026-07-23 |
-| https://arxiv.org/abs/2507.13334                                                          | Preprint: survey of context engineering for LLMs (write/select/compress/isolate strategies) | Discovery agent | 2026-07-23 |
 | https://arxiv.org/abs/2510.00615                                                          | Preprint: ACON — optimized context compression for long-horizon agents, 26-54% peak-token reduction, gradient-free | Discovery agent | 2026-07-23 |
 | https://arxiv.org/abs/2606.22528                                                          | Preprint: governance decay — context compaction silently erases safety constraints in long-horizon agents; bears on post-compaction re-read rule | Discovery agent | 2026-07-23 |
-| https://arxiv.org/abs/2505.16944                                                          | Preprint: AgentIF — benchmark of instruction following under long agentic system prompts    | Discovery agent | 2026-07-23 |
-| https://arxiv.org/abs/2502.12197                                                          | Preprint: system prompt robustness — instructions in system vs user message follow differently | Discovery agent | 2026-07-23 |
-| https://arxiv.org/abs/2605.23574                                                          | Preprint: quantitative goal persistence in long-horizon agents (PushBench; false completion, progress drift) | Discovery agent | 2026-07-23 |
-| https://arxiv.org/abs/2509.25370                                                          | Preprint: Agent Error Taxonomy + AgentDebug — where LLM agents fail and root-cause recovery | Discovery agent | 2026-07-23 |
 | https://arxiv.org/abs/2604.03515                                                          | Preprint: source-code taxonomy of coding-agent scaffold architectures (compaction, tools, loops) | Discovery agent | 2026-07-23 |
 | https://arxiv.org/abs/2604.07192                                                          | Preprint: compact constraint encoding for LLM code gen — token economics vs constraint compliance; extends MOSAIC findings in prompting-quality.md | Discovery agent | 2026-07-23 |
 | https://arxiv.org/abs/2601.10343                                                          | Preprint: OctoBench — scaffold-aware instruction following in repository-grounded agentic coding | Discovery agent | 2026-07-23 |
-| https://arxiv.org/abs/2606.25257                                                          | Preprint: empirical study of how developers maintain and evolve agent instruction files over time | Discovery agent | 2026-07-23 |
-| https://arxiv.org/abs/2508.14419                                                          | Preprint: static analysis as a feedback loop for LLM-generated code — evidence for tool offloading | Discovery agent | 2026-07-23 |
-| https://blog.jetbrains.com/research/2025/12/efficient-context-management/                 | JetBrains Research: observation masking matches LLM summarization quality on SWE-bench at lower compute | Discovery agent | 2026-07-23 |
-| https://martinfowler.com/articles/reliable-llm-bayer.html                                 | Martin Fowler site: building reliable agentic AI systems in production (Bayer case study)   | Discovery agent | 2026-07-23 |
 | https://cursor.com/blog/semsearch                                                         | Cursor: semantic search vs grep for coding agents — 12.5% avg accuracy gain; bears on lsp.md search guidance | Discovery agent | 2026-07-23 |
-| https://testdouble.com/insights/keep-your-coding-agent-on-task-with-mutation-testing      | Test Double: mutation testing as a feedback loop to keep coding agents on task — pairs with stryker candidate | Discovery agent | 2026-07-23 |
 | https://code.claude.com/docs/llms.txt                                                     | Complete Claude Code docs index — discover all pages before exploring                       | Agent A         | 2026-07-23 |
 | https://code.claude.com/docs/en/best-practices                                            | Official prompting and context-management best practices                                    | Agent A         | 2026-07-23 |
 | https://code.claude.com/docs/en/context-window                                            | Context window mechanics, startup context layout, what survives compaction                  | Agent A         | 2026-07-23 |
@@ -148,7 +275,6 @@ Note: platform.claude.com/docs/en/models/overview verified 404 on 2026-06-10.
 | https://code.claude.com/docs/en/large-codebases                                           | Monorepo config: claudeMdExcludes, nested CLAUDE.md/rules layout                            | Agent A         | 2026-07-23 |
 | https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md                          | Full changelog history — web changelog page truncates at ~35 days of entries                | Agent A         | 2026-07-23 |
 | https://platform.claude.com/docs/en/build-with-claude/effort                              | Effort parameter reference (levels per model, API semantics)                                | Agent B         | 2026-07-23 |
-| https://platform.claude.com/docs/en/about-claude/models/introducing-claude-fable-5-and-claude-mythos-5 | Fable 5 / Mythos 5 launch details and API changes                              | Agent B         | 2026-07-23 |
 | https://platform.claude.com/docs/en/build-with-claude/thinking-steering-and-cost          | Adaptive thinking: steering, cost control (replaces budget_tokens patterns)                 | Agent B         | 2026-07-23 |
 | https://code.claude.com/docs/en/goal                                                      | Goal setting for long-running Fable 5 sessions (keep working until outcome holds)           | Agent B         | 2026-07-23 |
 | https://code.claude.com/docs/en/advisor                                                   | Advisor model: mid-task second-model consultation (advisorModel setting)                    | Agent B         | 2026-07-23 |
