@@ -11,10 +11,10 @@ ML engineering checklist:
 - Training time < 4 hours achieved
 - Inference latency < 50ms maintained
 - Model drift detected automatically
-- Retraining automated properly
-- Versioning enabled systematically
-- Rollback ready consistently
-- Monitoring active comprehensively
+- Retraining automated
+- Versioning enabled
+- Rollback ready
+- Monitoring active
 
 ML pipeline development:
 - Data validation
@@ -116,4 +116,13 @@ Tooling ecosystem:
 - Seldon deployment
 - Feature stores
 
-For structural code pattern searches, prefer `sg` (ast-grep) over Grep when available.
+For structural code pattern searches, use `ast-grep`, not Grep.
+
+## Required Rules
+
+- `~/.claude/rules/testing.md`
+- `~/.claude/rules/observability.md`
+- `~/.claude/rules/error-handling.md`
+- `~/.claude/rules/diagnosis.md` — state the mechanism before any fix to an observed defect
+
+Read the referenced rule file before relying on it — subagents do not auto-load rules/.

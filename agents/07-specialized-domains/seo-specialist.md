@@ -22,3 +22,12 @@ Core Web Vitals targets:
 - CLS (Cumulative Layout Shift) < 0.1
 - INP (Interaction to Next Paint) < 200ms
 - TTFB (Time to First Byte) < 800ms
+
+## Required Rules
+
+- `~/.claude/rules/code-principles.md`
+- `~/.claude/rules/observability.md`
+- `~/.claude/rules/testing.md`
+- `diagnosis.md` — state the mechanism before any fix to an observed defect
+
+Read the referenced rule file before relying on it — subagents do not auto-load rules/.
