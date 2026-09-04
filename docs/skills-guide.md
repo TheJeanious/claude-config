@@ -24,6 +24,10 @@ Skills are invoked via the Skill tool when users type `/skill-name`.
 | `/sandbox` | Run a mission brief autonomously in an isolated Docker container. Requires a brief from `/plan-mission`. |
 | `/init` | Starting fresh in a new repo with no CLAUDE.md. Creates codebase documentation. |
 | `/webapp-testing` | Test a locally running web app with Playwright. Covers UI flows, screenshots, regression checks. |
+| `/forge-app` | Work on an Atlassian Forge app (Confluence, Jira, Bitbucket) — manifest modules, UI Kit or Custom UI surfaces, resolvers, deploy, install, tunnel debugging. Needs the Forge MCP configured at `~/.claude/.mcp.json` → `https://mcp.atlassian.com/v1/forge/mcp`. Delegates implementation to `forge-app-developer`. |
+
+`Explore` and `Plan` are user-level overrides pinned to Haiku — they run as
+that model regardless of the session's default model.
 
 ### Project Setup (Scaffolding)
 
@@ -113,7 +117,8 @@ isolation from the main context window.
 | Formal reports, proposals, project docs | `write` |
 | Competitive or market research | `competitive-analyst` or `market-researcher` |
 | Security vulnerability analysis | `security-auditor` or `penetration-tester` |
-| Promoting `.agent-notes/` to Mem0 | `memory-curator` |
+| NIST AI RMF profiling / AI risk assessment | `ai-risk-auditor` |
+| Atlassian Forge app implementation | `forge-app-developer` |
 | Broad codebase exploration (3+ queries) | `Explore` (built-in) |
 
 ### Agent categories
@@ -147,7 +152,8 @@ isolation from the main context window.
 `performance-engineer`, `security-auditor`, `penetration-tester`,
 `compliance-auditor`, `architect-reviewer`, `chaos-engineer`,
 `accessibility-tester`, `refactoring-specialist` (in 06),
-`ad-security-reviewer`, `powershell-security-hardening`
+`ad-security-reviewer`, `powershell-security-hardening`,
+`ai-risk-auditor`
 
 **05 Data & AI** — `data-scientist`, `data-analyst`, `data-engineer`,
 `ml-engineer`, `machine-learning-engineer`, `mlops-engineer`,
@@ -164,7 +170,8 @@ isolation from the main context window.
 **07 Specialized Domains** — `fintech-engineer`, `payment-integration`,
 `blockchain-developer`, `game-developer`, `embedded-systems`,
 `iot-engineer`, `quant-analyst`, `risk-manager`, `seo-specialist`,
-`m365-admin`, `mobile-app-developer`, `api-documenter`
+`m365-admin`, `mobile-app-developer`, `api-documenter`,
+`forge-app-developer`
 
 **08 Business & Product** — `product-manager`, `project-manager`,
 `business-analyst`, `technical-writer`, `content-marketer`,
@@ -172,8 +179,7 @@ isolation from the main context window.
 `scrum-master`, `ux-researcher`, `blog`, `write`,
 `wordpress-master`
 
-**09 Meta / Orchestration** — `memory-curator` (promotes
-`.agent-notes/` to Mem0), `it-ops-orchestrator` (routes complex
+**09 Meta / Orchestration** — `it-ops-orchestrator` (routes complex
 IT tasks), `agent-installer` (browse/install agents from
 awesome-claude-code-subagents)
 
