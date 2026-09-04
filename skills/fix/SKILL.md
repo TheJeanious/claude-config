@@ -38,16 +38,25 @@ Drive a failing test, build error, or runtime error to green.
 
 Invoke `debugger` agent. Prompt per `parallelism.md` structure with:
 - **Context:** project name, stack, test framework
-- **Task:** Diagnose root cause (not symptom). Identify files/lines
-  to change, describe the fix, flag whether test or implementation
+- **Task:** Diagnose root cause (not symptom) per
+  `~/.claude/rules/diagnosis.md`. Return the root-cause artifact:
+  **Mechanism** (1-2 sentences), **Origin** (`file:line`), **Causal
+  chain** (why the symptom follows), **Ruled out** (what was
+  eliminated + evidence). Then flag whether test or implementation
   bug. Do NOT make changes.
 - **Read-set:** files in stack trace + their imports one level deep
 - **Write-set:** none
 
-Present the diagnosis to the user. If flagged as a test bug, confirm
+Present the artifact to the user. If flagged as a test bug, confirm
 before modifying tests.
 
+**Gate:** do not enter Phase 3 on a guessed cause. If the artifact is
+incomplete — no `file:line` origin, or an empty "ruled out" on a
+non-trivial defect — send it back to the debugger to instrument
+further rather than proceeding to a fix.
+
 ## Phase 3 — Fix loop (max 5 iterations)
+<!-- Code review (2026-09-02): no maxTurns cap on iterative agents. Revisit if a /fix run exhausts turns without reporting why. -->
 
 ### Each iteration:
 
@@ -73,9 +82,11 @@ Run the same test command from Phase 1. Capture full output.
   - If the error is the SAME as the previous iteration → the fix
     didn't work; pass the new output back to the debugger agent for
     re-diagnosis before the next fix attempt
-  - If the error is DIFFERENT → the fix made progress; pass the new
-    error directly to the language agent for the next fix attempt
-    (skip re-diagnosis if the new error is straightforward)
+  - If the error is DIFFERENT → the fix made progress; state a
+    one-line mechanism for the new error — cause and why it produces
+    this symptom — before passing it to the language agent for the
+    next fix attempt. On fast iterations this drops to a single
+    sentence, never to nothing.
   - Increment iteration count
 
 **After 5 iterations without green:**

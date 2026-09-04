@@ -5,9 +5,9 @@ user-invocable: true
 allowed-tools: Read, Write, Edit, Bash, Glob, Grep
 ---
 
-# /project-bootstrap
+Model routing: Sonnet for implementation steps; WebFetch verification steps need no routing.
 
-Model routing: Sonnet for implementation; Haiku for verification/scoring; Opus only for explicit architectural decisions.
+# /project-bootstrap
 
 Meta-skill that layers production concerns onto an existing
 Cloudflare Workers + Neon PostgreSQL + React/Vite project. Asks which skills
@@ -58,7 +58,7 @@ Mark any that appear already applied based on step 1.
 ```
 Which production skills do you want to add?
 
-  [ ] testing-setup     — Vitest + Workers pool, 80/80/80 coverage, ESLint, Prettier, husky, CI workflow
+  [ ] testing-setup     — Vitest + Workers pool, 90/90/90 coverage, ESLint, Prettier, husky, CI workflow
   [ ] i18n-setup        — i18next, 18 locales, Claude-powered translate script
   [ ] auth-setup        — OAuth (LinkedIn / Google / Microsoft), KV sessions
   [ ] payments-setup    — Stripe Checkout, session packs, coupon system

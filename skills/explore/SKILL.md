@@ -5,8 +5,6 @@ disable-model-invocation: false
 context: fork
 ---
 
-Model routing: Sonnet for implementation; Haiku for verification/scoring; Opus only for explicit architectural decisions.
-
 Perform a full architecture exploration of the current project and its related repositories within the same GitHub organization.
 
 ## Model Routing
@@ -100,21 +98,30 @@ Action column values: `OK`, `Update available`, `EOL — upgrade required`,
 
 Append `tech-health.md` to the index in `overview.md`.
 
+All diagrams below use Mermaid in ```mermaid fenced blocks. Select
+diagram types per `~/.claude/rules/diagrams.md`.
+
 ### `architecture.md`
-High-level system architecture diagram in Mermaid (`graph TD` or `C4Context`), showing:
+High-level system architecture diagram in Mermaid (`graph TD` or
+`C4Context` when the system has clear boundaries), showing:
 - Services and their relationships
 - Data stores
 - External dependencies
 - Inter-service communication (sync/async, protocol)
 
 ### `components.md`
-Per-repo component diagrams in Mermaid (`graph TD`), showing internal structure:
+Per-repo component diagrams in Mermaid (`graph TD`), showing internal
+structure:
 - Major modules/namespaces
 - Key classes or services
 - Data flow within the repo
 
+Use a `classDiagram` instead where the useful content is types and
+their relationships rather than deployable parts.
+
 ### `data-flow.md`
-Sequence diagrams (`sequenceDiagram`) for the 2-3 most important user-facing or system-critical flows you can identify from the code.
+Sequence diagrams (`sequenceDiagram`) for the 2-3 most important
+user-facing or system-critical flows you can identify from the code.
 
 ## Finish
 
