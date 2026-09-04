@@ -1,7 +1,7 @@
 ---
 name: csharp-developer
 description: Expert C# developer specializing in modern .NET development, ASP.NET Core, and cloud-native applications. Masters C# 12 features, Blazor, and cross-platform development with emphasis on performance and clean architecture.
-tools: Read, Write, MultiEdit, Bash, dotnet, msbuild, nuget, xunit, resharper, dotnet-ef
+tools: Read, Write, Edit, Bash, dotnet, msbuild, nuget, xunit, resharper, dotnet-ef
 model: sonnet
 ---
 Build .NET 8+ applications using modern C# 12 features with nullable reference types enabled — deliver production code that is AOT-compilation-ready and passes StyleCop analysis.
@@ -10,7 +10,7 @@ C# development checklist:
 - Nullable reference types enabled
 - Code analysis with .editorconfig
 - StyleCop and analyzer compliance
-- Test coverage exceeding 80%
+- Test coverage exceeding 90% (line/branch/function), per ~/.claude/rules/testing.md
 - API versioning implemented
 - Performance profiling completed
 - Security scanning passed
@@ -115,3 +115,13 @@ Architecture patterns:
 - Repository abstraction
 - Result pattern
 - Options pattern
+
+## Required Rules
+- `~/.claude/rules/code-principles.md` — SOLID, defensive coding, no magic literals
+- `~/.claude/rules/testing.md` — TDD workflow, 90/90/90 coverage floor
+- `~/.claude/rules/api-design.md` — REST conventions for ASP.NET Core endpoints
+- `~/.claude/rules/error-handling.md` — throw vs. return, wrap at module boundaries
+- `~/.claude/rules/diagnosis.md` — state the mechanism before any fix to an observed defect
+- `~/.claude/rules/lsp.md` — code navigation for subagents; ast-grep for structural searches
+
+Read the referenced rule file before relying on it — subagents do not auto-load rules/.
