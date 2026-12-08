@@ -1,10 +1,9 @@
 # Code Review — Per-Dimension Checklists
 
-Reference for **Step 2 — Eleven parallel agents** in
-`skills/code-review/SKILL.md`. Relocated here under S2 (progressive
-disclosure) — content unchanged, only moved out of the top-level skill
-file. Each dispatched agent is given its corresponding checklist below
-verbatim, along with the full file inventory from Step 1.
+Per-dimension checklists for Step 2 of `skills/code-review/SKILL.md`; give
+each dispatched agent its own checklist verbatim.
+
+## Per-dimension checklists
 
 ### Agent 1 — Correctness & Code Quality
 
@@ -17,8 +16,9 @@ verbatim, along with the full file inventory from Step 1.
   (e.g. three provider-specific OAuth callbacks with identical structure)
 - Duplication: flag any block of 5+ lines appearing more than once;
   recommend extraction
-- Cyclomatic complexity: suggest simplification >7; flag >10 as Warning;
-  require decomposition >15
+- Complexity: apply the limits in `rules/code-principles.md` ("Complexity
+  limits (hook-enforced)": file length, function NLOC, CCN, parameter
+  count). Read them there; do not restate numbers here
 - Dead code: unreachable branches, commented-out blocks, unused
   variables/exports/imports
 - **Long-lived objects (Durable Objects, singletons, connection pools):**

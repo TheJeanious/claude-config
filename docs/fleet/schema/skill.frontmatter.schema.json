@@ -17,8 +17,15 @@
     "allowed-tools": {
       "description": "NOT a capability restriction. Pre-approves these tools so no permission prompt appears during the turn that invokes this skill. The grant clears on the next user message — it is a blast-radius signal for that one turn, not a persistent allowlist like the agent surface's 'tools' field. Observed in the fleet exclusively as a single comma-separated string; this schema also accepts a YAML array for forward compatibility.",
       "anyOf": [
-        { "type": "array", "items": { "type": "string" } },
-        { "type": "string" }
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        {
+          "type": "string"
+        }
       ]
     },
     "model": {
@@ -37,13 +44,13 @@
       "type": "string",
       "description": "License identifier or note covering this skill's content."
     },
+    "background": {
+      "type": "boolean",
+      "description": "Only applies with 'context: fork'. false waits for the forked subagent's result in the invoking turn (keeping its full tool set); default true runs it in the background (skills.md frontmatter table, v2.1.218+)."
+    },
     "context": {
       "type": "string",
       "description": "Optional additional context string associated with the skill."
-    },
-    "agent": {
-      "type": "string",
-      "description": "Optional subagent type to run the skill in when 'context: fork' is set (e.g. code-reviewer). Local addition 2026-09-03: Claude Code accepts this field; upstream schema omitted it."
     },
     "memory": {
       "type": "string",
@@ -52,13 +59,25 @@
     "clone-dir": {
       "type": "string",
       "description": "Optional target directory the skill clones/checks work out into, e.g. a repo working copy path."
+    },
+    "agent": {
+      "type": "string",
+      "description": "Optional subagent type to run the skill in when 'context: fork' is set (e.g. code-reviewer). Local addition 2026-09-03: Claude Code accepts this field; upstream schema omitted it."
     }
   },
   "additionalProperties": false,
   "not": {
     "anyOf": [
-      { "required": ["tools"] },
-      { "required": ["disallowedTools"] }
+      {
+        "required": [
+          "tools"
+        ]
+      },
+      {
+        "required": [
+          "disallowedTools"
+        ]
+      }
     ]
   }
 }

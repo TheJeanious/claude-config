@@ -2,8 +2,18 @@ import { createDbClient } from '../db/client';
 import { Env, User } from '../types';
 import { logAuditEvent, AuditAction } from '../services/audit';
 import { COOKIE, COOKIE_MAX_AGE } from '../constants';
+import { revokeAllSessions } from '../utils/oauth';
+import { createLogger, requestLogger, idForLog, type Logger } from '../logger';
+
+const logger = createLogger('compliance');
 
 const ACCOUNT_RECOVERY_WINDOW_DAYS = 30;
+
+/** Consent gate: consent lives in users.terms_accepted_at, not a cookie.
+ * GET /api/me returns `consent_required: isConsentRequired(user)`. */
+export function isConsentRequired(user: Pick<User, 'terms_accepted_at'>): boolean {
+  return user.terms_accepted_at === null;
+}
 
 // ---------------------------------------------------------------------------
 // POST /api/me/consent
@@ -24,7 +34,7 @@ export async function handlePostConsent(
   const termsVersion = (body.terms_version as string) ?? env.TERMS_VERSION ?? '2026-01';
   const privacyVersion = (body.privacy_policy_version as string) ?? env.PRIVACY_VERSION ?? '2026-01';
 
-  const db = await createDbClient(env);
+  const db = createDbClient(env);
   try {
     const { rows } = await db.query(
       `UPDATE users
@@ -52,7 +62,7 @@ export async function buildExportPayload(
   userId: string,
   env: Env
 ): Promise<Record<string, unknown>> {
-  const db = await createDbClient(env);
+  const db = createDbClient(env);
   try {
     const { rows: userRows } = await db.query(
       `SELECT id, name, email, created_at,
@@ -137,16 +147,11 @@ export async function handleDeleteAccount(
   }
 
   const payload = await buildExportPayload(user.id, env);
-
-  if (env.R2_USER_BACKUPS) {
-    await env.R2_USER_BACKUPS.put(`user-backups/${user.id}.json`, JSON.stringify(payload), {
-      httpMetadata: { contentType: 'application/json' },
-    });
-  }
+  await backupUserData(env, user.id, payload, requestLogger(logger, request));
 
   const recoveryExpiry = new Date(Date.now() + ACCOUNT_RECOVERY_WINDOW_DAYS * 24 * 60 * 60 * 1000);
 
-  const db = await createDbClient(env);
+  const db = createDbClient(env);
   try {
     await db.query(
       // ADAPT: null out whichever OAuth ID columns your project uses.
@@ -162,6 +167,18 @@ export async function handleDeleteAccount(
     );
   } finally {
     await db.end();
+  }
+
+  // Best-effort: the Postgres write above is already committed and is the
+  // source of truth for the deletion. A revocation failure here must not
+  // fail the request — log it for a reconciliation job to pick up (F046).
+  try {
+    await revokeAllSessions(env, user.id);
+  } catch (err) {
+    requestLogger(logger, request).error('failed to revoke sessions after account deletion', {
+      user_id: idForLog(user.id),
+      error: err instanceof Error ? err.message : String(err),
+    });
   }
 
   ctx.waitUntil(logAuditEvent(env, ctx, {
@@ -181,6 +198,27 @@ export async function handleDeleteAccount(
   });
 }
 
+/** Best-effort backup of the export payload before deletion. Failure here
+ * must not block account deletion (F046) — logged for reconciliation. */
+async function backupUserData(
+  env: Env,
+  userId: string,
+  payload: Record<string, unknown>,
+  log: Logger
+): Promise<void> {
+  if (!env.R2_USER_BACKUPS) return;
+  try {
+    await env.R2_USER_BACKUPS.put(`user-backups/${userId}.json`, JSON.stringify(payload), {
+      httpMetadata: { contentType: 'application/json' },
+    });
+  } catch (err) {
+    log.error('failed to write R2 account backup before deletion', {
+      user_id: idForLog(userId),
+      error: err instanceof Error ? err.message : String(err),
+    });
+  }
+}
+
 // ---------------------------------------------------------------------------
 // POST /api/me/restore
 // ---------------------------------------------------------------------------
@@ -198,11 +236,9 @@ export async function handleRestoreAccount(
     return Response.json({ error: 'No recovery backup available' }, { status: 409 });
   }
 
-  if (env.R2_USER_BACKUPS) {
-    await env.R2_USER_BACKUPS.delete(`user-backups/${user.id}.json`);
-  }
+  await deleteUserBackup(env, user.id, requestLogger(logger, request));
 
-  const db = await createDbClient(env);
+  const db = createDbClient(env);
   try {
     await db.query(
       `UPDATE users
@@ -225,4 +261,19 @@ export async function handleRestoreAccount(
   }));
 
   return Response.json({ restored: true });
+}
+
+/** Best-effort cleanup of the R2 backup after a successful restore.
+ * Failure here must not block the restore (F046) — logged for
+ * reconciliation. */
+async function deleteUserBackup(env: Env, userId: string, log: Logger): Promise<void> {
+  if (!env.R2_USER_BACKUPS) return;
+  try {
+    await env.R2_USER_BACKUPS.delete(`user-backups/${userId}.json`);
+  } catch (err) {
+    log.error('failed to delete R2 account backup after restore', {
+      user_id: idForLog(userId),
+      error: err instanceof Error ? err.message : String(err),
+    });
+  }
 }

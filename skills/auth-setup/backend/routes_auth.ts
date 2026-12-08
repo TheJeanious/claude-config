@@ -8,7 +8,8 @@ import { createDbClient } from '../db/client';
 import { Env, User } from '../types';
 import {
   generateState,
-  verifyState,
+  checkState,
+  generatePkce,
   exchangeCode,
   fetchUserProfile,
   storeSession,
@@ -16,6 +17,9 @@ import {
 } from '../utils/oauth';
 import { parseCookies } from '../middleware/auth';
 import { COOKIE, COOKIE_MAX_AGE, OAUTH } from '../constants';
+import { createLogger, requestLogger } from '../logger';
+
+const logger = createLogger('auth');
 
 function safeDecodeURIComponent(value: string): string | null {
   try { return decodeURIComponent(value); } catch { return null; }
@@ -23,8 +27,9 @@ function safeDecodeURIComponent(value: string): string | null {
 
 function validateAppUrl(url: string): string {
   const parsed = new URL(url);
-  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
-    throw new Error(`APP_URL must use http(s), got: ${parsed.protocol}`);
+  const isLocal = parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1';
+  if (parsed.protocol !== 'https:' && !(isLocal && parsed.protocol === 'http:')) {
+    throw new Error(`APP_URL must use https (or http on localhost), got: ${parsed.protocol}`);
   }
   return parsed.origin;
 }
@@ -86,7 +91,7 @@ async function upsertUser(
   const email = profile.email.trim().toLowerCase();
   const name = (profile.name ?? profile.email.split('@')[0]).trim();
   const idField = PROVIDER_ID_FIELD[profile.provider];
-  const db = await createDbClient(env);
+  const db = createDbClient(env);
   try {
     const { rows: byProvider } = await db.query<User>(
       `SELECT ${USER_COLS} FROM users WHERE ${idField} = $1`,
@@ -144,8 +149,15 @@ function safeReturnTo(value: string | null | undefined): string {
   return value;
 }
 
-function authInitResponse(authUrl: URL, returnTo: string | null): Response {
+/** Short-lived OAuth flow cookie (state nonce / PKCE verifier). Lax: the provider
+ *  returns via a top-level GET, which Strict would strip the cookie from. */
+function flowCookie(name: string, value: string, maxAge: number): string {
+  return `${name}=${value}; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAge}; Path=/`;
+}
+
+function authInitResponse(authUrl: URL, returnTo: string | null, flowCookies: string[]): Response {
   const headers = new Headers({ Location: authUrl.toString() });
+  for (const cookie of flowCookies) headers.append('Set-Cookie', cookie);
   if (returnTo) {
     const safe = safeReturnTo(returnTo);
     if (safe !== '/dashboard') {
@@ -194,19 +206,75 @@ async function handleOAuthInit(
   provider: Provider
 ): Promise<Response> {
   const returnTo = new URL(request.url).searchParams.get('returnTo');
-  const state = await generateState(env);
+  const { state, nonce } = await generateState(env);
   const authUrl = new URL(OAUTH[provider].authUrl);
   authUrl.searchParams.set('response_type', 'code');
   authUrl.searchParams.set('client_id', getClientId(env, provider));
   authUrl.searchParams.set('redirect_uri', `${validateAppUrl(env.APP_URL)}/auth/${provider}/callback`);
   authUrl.searchParams.set('scope', OAUTH[provider].scope);
   authUrl.searchParams.set('state', state);
-  return authInitResponse(authUrl, returnTo);
+  const cookies = [flowCookie(COOKIE.OAUTH_STATE, nonce, COOKIE_MAX_AGE.OAUTH_STATE)];
+  if (OAUTH[provider].pkce) {
+    const { verifier, challenge } = await generatePkce();
+    authUrl.searchParams.set('code_challenge', challenge);
+    authUrl.searchParams.set('code_challenge_method', 'S256');
+    cookies.push(flowCookie(COOKIE.OAUTH_PKCE, verifier, COOKIE_MAX_AGE.OAUTH_PKCE));
+  }
+  return authInitResponse(authUrl, returnTo, cookies);
 }
 
 // ---------------------------------------------------------------------------
 // Generic OAuth callback — exchanges code, upserts user, creates session
 // ---------------------------------------------------------------------------
+
+async function completeOAuthLogin(
+  request: Request,
+  env: Env,
+  provider: Provider,
+  code: string
+): Promise<Response> {
+  const cookies = parseCookies(request.headers.get('Cookie') || '');
+  const tokens = await exchangeCode({
+    tokenUrl: OAUTH[provider].tokenUrl,
+    code,
+    clientId: getClientId(env, provider),
+    clientSecret: getClientSecret(env, provider),
+    redirectUri: `${validateAppUrl(env.APP_URL)}/auth/${provider}/callback`,
+    codeVerifier: OAUTH[provider].pkce ? cookies[COOKIE.OAUTH_PKCE] : undefined,
+  });
+  const profile = await fetchUserProfile(OAUTH[provider].userInfoUrl, tokens.access_token);
+  const { user } = await upsertUser(env, {
+    provider,
+    provider_id: profile.sub,
+    email: profile.email,
+    name: profile.name?.trim(),
+    picture: profile.picture,
+    // ADAPT: remove linkedin_access_token if not posting to LinkedIn
+    linkedin_access_token: provider === 'linkedin' ? tokens.access_token : undefined,
+  });
+  return createSessionAndRedirect(request, env, user);
+}
+
+/** Single-use flow cookies: cleared on every callback outcome. */
+function clearFlowCookies(res: Response): Response {
+  res.headers.append('Set-Cookie', flowCookie(COOKIE.OAUTH_STATE, '', COOKIE_MAX_AGE.CLEAR));
+  res.headers.append('Set-Cookie', flowCookie(COOKIE.OAUTH_PKCE, '', COOKIE_MAX_AGE.CLEAR));
+  return res;
+}
+
+/** True when state is signed, unexpired, and bound to this browser's oauth_state cookie. */
+async function stateGatePasses(request: Request, env: Env, provider: Provider, state: string): Promise<boolean> {
+  const cookies = parseCookies(request.headers.get('Cookie') || '');
+  const result = await checkState(state, cookies[COOKIE.OAUTH_STATE], env);
+  if (result === 'ok') return true;
+  // Never log the state or nonce values.
+  const log = requestLogger(logger, request);
+  log.warn('oauth state rejected', {
+    provider,
+    reason: result,
+  });
+  return false;
+}
 
 async function handleOAuthCallback(
   request: Request,
@@ -214,31 +282,17 @@ async function handleOAuthCallback(
   provider: Provider
 ): Promise<Response> {
   const { code, state } = getCallbackParams(request);
-  if (!code || !state || !(await verifyState(state, env))) {
-    return new Response('Invalid callback', { status: 400 });
+  if (!code || !state || !(await stateGatePasses(request, env, provider, state))) {
+    return clearFlowCookies(new Response('Invalid callback', { status: 400 }));
   }
   try {
-    const tokens = await exchangeCode({
-      tokenUrl: OAUTH[provider].tokenUrl,
-      code,
-      clientId: getClientId(env, provider),
-      clientSecret: getClientSecret(env, provider),
-      redirectUri: `${validateAppUrl(env.APP_URL)}/auth/${provider}/callback`,
-    });
-    const profile = await fetchUserProfile(OAUTH[provider].userInfoUrl, tokens.access_token);
-    const { user } = await upsertUser(env, {
-      provider,
-      provider_id: profile.sub,
-      email: profile.email,
-      name: profile.name?.trim(),
-      picture: profile.picture,
-      // ADAPT: remove linkedin_access_token if not posting to LinkedIn
-      linkedin_access_token: provider === 'linkedin' ? tokens.access_token : undefined,
-    });
-    return createSessionAndRedirect(request, env, user);
+    return clearFlowCookies(await completeOAuthLogin(request, env, provider, code));
   } catch (err) {
-    console.error(`[${provider} callback]`, err instanceof Error ? err.message : String(err));
-    return new Response('Authentication failed', { status: 502 });
+    requestLogger(logger, request).error('oauth callback failed', {
+      provider,
+      error: err instanceof Error ? err.message : String(err),
+    });
+    return clearFlowCookies(new Response('Authentication failed', { status: 502 }));
   }
 }
 

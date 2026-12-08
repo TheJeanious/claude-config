@@ -1,8 +1,8 @@
 # Commit Messages
 
-Follow Conventional Commits. All lines ≤80 chars. No attribution in a commit
-or PR body — no `Co-Authored-By: Claude`, generated-by footer, or session
-link. A "Built with Claude Code" line in a project README is fine.
+Follow Conventional Commits. All lines ≤80 chars. AI attribution is
+required: keep the harness-default `Co-Authored-By:` trailer on commits and
+the generated-with footer on PR bodies (disclosure norm). Never strip them.
 
 **Subject:** `<type>(<scope>): <description>` — lowercase, no period
 - Types: `feat`, `fix`, `chore`, `refactor`, `test`, `docs`,
@@ -15,7 +15,8 @@ chars. Required for:
 - Any change touching more than 3 files
 - Security-related changes
 - Breaking changes
-- Non-obvious design decisions
+- Non-obvious design decisions (concrete test: would a reasonable
+  teammate reading the diff alone ask "why this approach?")
 
 The body explains *why*, not *what* — the diff shows what changed.
 

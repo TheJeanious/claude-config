@@ -1,4 +1,6 @@
 # GitHub Actions CI — runs on every PR and push to main.
+# Owned by testing-setup: it is the only skill that writes this file (including
+# the i18n-audit job). Other skills add their own workflow files instead.
 # ADAPT: update the postgres env vars (POSTGRES_DB, POSTGRES_USER, POSTGRES_PASSWORD)
 #        to match your docker-compose.yml and DATABASE_URL.
 # ADAPT: remove the stripe-mock service block if not using payments-setup.
@@ -23,7 +25,7 @@ jobs:
 
     services:
       postgres:
-        image: postgres:16-alpine
+        image: postgres:18-alpine
         env:
           POSTGRES_DB:       myapp    # ADAPT
           POSTGRES_USER:     dev      # ADAPT
@@ -43,12 +45,19 @@ jobs:
           - 12111:12111
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
+
+      # npm >= 12 is required: Node 24's bundled npm 11 crashes resolving
+      # vitest 5 + @cloudflare/vitest-plugin ("Cannot read properties of null
+      # (reading 'edgesOut')") and ignores allowScripts. Pinned 2026-11-30 from
+      # `npm view npm version`; keep >= 12 and bump deliberately.
+      - name: Install npm 12
+        run: npm install -g npm@12.2.3
 
       - name: Install dependencies
         run: npm ci
@@ -57,9 +66,9 @@ jobs:
         env:
           DATABASE_URL: postgresql://dev:devpass@localhost:5432/myapp  # ADAPT
         run: |
-          psql "$DATABASE_URL" -f src/db/schema.sql
+          psql -v ON_ERROR_STOP=1 "$DATABASE_URL" -f src/db/schema.sql
           for f in $(ls src/db/migrations/*.sql 2>/dev/null | sort); do
-            psql "$DATABASE_URL" -f "$f"
+            psql -v ON_ERROR_STOP=1 "$DATABASE_URL" -f "$f"
           done
 
       - name: Lint
@@ -69,6 +78,10 @@ jobs:
         env:
           DATABASE_URL:    postgresql://dev:devpass@localhost:5432/myapp  # ADAPT
           STRIPE_BASE_URL: http://localhost:12111  # ADAPT: remove if not using Stripe
+          # Coverage thresholds are enforced only when the repo variable
+          # COVERAGE_ENFORCE=1 is set (Settings > Variables). Set it once the
+          # suite reaches the 90% target.
+          COVERAGE_ENFORCE: ${{ vars.COVERAGE_ENFORCE }}
         run: npm run test:coverage
 
   # ---------------------------------------------------------------------------
@@ -80,13 +93,17 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
           cache-dependency-path: ui/package-lock.json
+
+      # npm >= 12, same as the test job.
+      - name: Install npm 12
+        run: npm install -g npm@12.2.3
 
       - name: Install UI dependencies
         run: npm ci
@@ -106,7 +123,7 @@ jobs:
 
     services:
       postgres:
-        image: postgres:16-alpine
+        image: postgres:18-alpine
         env:
           POSTGRES_DB:       myapp    # ADAPT
           POSTGRES_USER:     dev      # ADAPT
@@ -120,16 +137,16 @@ jobs:
           --health-retries 10
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 
       - name: Apply schema
         env:
           DATABASE_URL: postgresql://dev:devpass@localhost:5432/myapp  # ADAPT
-        run: psql "$DATABASE_URL" -f src/db/schema.sql
+        run: psql -v ON_ERROR_STOP=1 "$DATABASE_URL" -f src/db/schema.sql
 
       - name: Install Python dependencies
         run: |

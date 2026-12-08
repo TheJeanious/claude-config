@@ -12,14 +12,14 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
   if (!res.ok) {
     let errorMessage = `HTTP ${res.status}`;
     try {
-      const body = await res.json<{ error?: string }>();
+      const body = (await res.json()) as { error?: string };
       if (body.error) errorMessage = body.error;
     } catch {
       // Response body not JSON — use status code message
     }
     throw new Error(errorMessage);
   }
-  return res.json<T>();
+  return (await res.json()) as T;
 }
 
 // ---------------------------------------------------------------------------
@@ -27,11 +27,13 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
 // ---------------------------------------------------------------------------
 
 export const paymentApi = {
-  /** Initiate a Stripe Checkout session. Returns { url } to redirect to. */
-  buyPack: (pack: 'single' | 'triple' | 'ten') =>
+  /** Initiate a Stripe Checkout session. Returns { url } to redirect to.
+   *  Generate `idempotencyKey` once per click and pass the same value on any
+   *  retry of that click, so the server reuses one Checkout Session. */
+  buyPack: (pack: 'single' | 'triple' | 'ten', idempotencyKey: string = crypto.randomUUID()) =>
     request<{ url: string }>('/api/buy', {
       method:  'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'Idempotency-Key': idempotencyKey },
       body:    JSON.stringify({ pack }),
     }),
 

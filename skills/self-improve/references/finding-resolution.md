@@ -1,6 +1,7 @@
 # Finding resolution — contradiction rubric, scoring, filtering
 
-Reference for **Phase 3, step 3–5** in `skills/self-improve/SKILL.md`. Holds
+Reference for **Phase 3's "Resolve genuine contradictions" step and the
+"score and filter" paragraph** in `skills/self-improve/SKILL.md`. Holds
 the depth of how a finding survives or dies once Phase 3's three-step dedup
 procedure (group → keep most specific → resolve contradictions) has grouped
 it. The three-step procedure itself stays in `SKILL.md`; this file is what
@@ -33,24 +34,23 @@ written down every time, not just when the finding survives.
 
 Score each finding 0–100 using the shared rubric in
 `skills/code-review/references/scoring-rubric.md` — see the "Scoring
-rubric" heading for the 0/25/50/75/100 table, and the "Filtering rules"
-text below it for the drop/classify/cap thresholds.
+rubric" heading for the 0/25/50/75/100 table, and the "Filtering rules
+after scoring" paragraph below it for the drop/classify/cap thresholds.
 
-**Self-improve delta:** apply the rubric yourself. Unlike `/code-review`,
-this skill does **not** spawn a separate Haiku scoring agent to run it —
-Phase 3 scores its own findings inline. Do not add a scoring agent to this
-phase; that would be a contract change, not a faithful application of the
-shared rubric.
+**Self-improve delta:** apply the rubric yourself. Phase 3 scores inline; it
+does not spawn a separate scoring agent (`/code-review` spawns Sonnet scorers
+batched by file). Do not add a scoring agent to this phase; that would be a
+contract change, not a faithful application of the shared rubric.
+
+Agent I's per-file verdict table rows are not findings and are not scored or
+filtered by this procedure — they carry through to the Phase 5 appendix
+verbatim, as structured data.
 
 ## Filtering thresholds
 
-Apply the filtering rules from the same reference, after scoring:
-
-- **0–24** → drop.
-- **25–49** → classify as Note or Suggestion (do not drop).
-- **50–74** → keep, but cap severity at Suggestion regardless of what the
-  finding's source assigned.
-- **75+** → keep as-is; never drop regardless of severity.
+After scoring, apply the "Filtering rules after scoring" in
+`skills/code-review/references/scoring-rubric.md` verbatim. This file does not
+restate the drop/classify/cap thresholds, so the rubric stays the only copy.
 
 ## Output
 
