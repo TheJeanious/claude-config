@@ -193,6 +193,34 @@ cutoff_checks() { # prefix cutoff-label minute-before-label
   check "$p next night stops at $c" '[[ $RC == 6 && "$(sessions)" == 2 ]]'
 }
 
+# A Saturday launch runs until Monday 02:00 (3000), whatever CUTOFF_HOUR says.
+# The Saturday branch makes no launch read, so every clock line is a gate.
+saturday_checks() { # prefix cutoff-label
+  local p="$1" c="$2"
+  reset_case 2999
+  EXTRA_ENV=(IQ_STUB_WEEKDAY=6)
+  run_driver '#108'
+  check "$p Saturday launch still starts just before Monday 02:00" '[[ $RC == 0 && "$(sessions)" == 1 ]]'
+  check "$p Saturday cutoff epoch is Monday's" '[[ "$(dumped IQ_CUTOFF_EPOCH)" == 3000 ]]'
+  reset_case 1000 2000 2999 3000
+  EXTRA_ENV=(IQ_STUB_WEEKDAY=6)
+  run_driver next --execute
+  check "$p Saturday launch passes both $c cutoffs, stops Monday" '[[ $RC == 6 && "$(sessions)" == 3 ]]'
+  check "$p Saturday report names Monday 02:00" 'grep -q "Monday 02:00 cutoff" "$LOGD/morning-report.md"'
+  check "$p Saturday log names Monday 02:00" '[[ "$OUT" == *"it is past Monday 02:00"* ]]'
+  local day
+  for day in 5 7; do
+    reset_case 500 1000
+    EXTRA_ENV=(IQ_STUB_WEEKDAY="$day")
+    run_driver next --execute
+    check "$p weekday $day keeps the $c cutoff" '[[ $RC == 6 && "$(sessions)" == 0 ]] && grep -q "stopped at the $c cutoff" "$LOGD/morning-report.md"'
+  done
+  reset_case
+  EXTRA_ENV=(IQ_STUB_WEEKDAY=6 MISSION_CUTOFF_EPOCH=1)
+  run_driver next --execute
+  check "$p MISSION_CUTOFF_EPOCH still wins on Saturday" '[[ $RC == 6 && "$(sessions)" == 0 ]]'
+}
+
 d_cutoff_epoch_seam() {
   reset_case
   EXTRA_ENV=(MISSION_CUTOFF_EPOCH=1)
@@ -282,15 +310,16 @@ snapshot_checks() {
 prune_checks() {
   local n d
   reset_case
+  # Names above the macOS pid ceiling (99998): a live pid is never pruned.
   for n in 1 2 3 4 5 6 7; do
-    d="$LOGD/driver-snapshot/100$n"
+    d="$LOGD/driver-snapshot/99900$n"
     mkdir -p "$d"; touch -t "2000010${n}0000" "$d"
   done
   run_driver next
   local running; running="$(dumped pid)"
   check "prune: keeps the newest 5" '[[ "$(ls "$LOGD/driver-snapshot" | wc -l | tr -d " ")" == 5 ]]'
-  check "prune: removes the oldest" '[[ ! -d "$LOGD/driver-snapshot/1001" && ! -d "$LOGD/driver-snapshot/1003" ]]'
-  check "prune: keeps the newer ones and the running snapshot" '[[ -d "$LOGD/driver-snapshot/1007" && -d "$LOGD/driver-snapshot/1004" && -d "$LOGD/driver-snapshot/$running" ]]'
+  check "prune: removes the oldest" '[[ ! -d "$LOGD/driver-snapshot/999001" && ! -d "$LOGD/driver-snapshot/999003" ]]'
+  check "prune: keeps the newer ones and the running snapshot" '[[ -d "$LOGD/driver-snapshot/999007" && -d "$LOGD/driver-snapshot/999004" && -d "$LOGD/driver-snapshot/$running" ]]'
   local root="$ROOT/prune"
   for n in 1 2 3 4 5 6 7; do mkdir -p "$root/s$n"; touch -t "2000010${n}0000" "$root/s$n"; done
   (source "$DRV/lib/env.sh" && snapshot_prune "$root" s1)
@@ -399,6 +428,7 @@ lock_checks "P:"
 report_contract_checks
 signal_checks
 cutoff_checks "P:" 02:00 01:59
+saturday_checks "P:" 02:00
 repo_checks
 bash_checks
 usage_checks
@@ -414,6 +444,7 @@ CUTOFF_BASE=$CUTOFF_BASE_22
 lock_checks "D:"
 d_cutoff_epoch_seam
 cutoff_checks "D:" 22:00 21:59
+saturday_checks "D:" 22:00
 required_files_checks
 reset_case
 run_driver next

@@ -25,20 +25,20 @@ Model pinning (an absent `model` key means the entry runs at whatever model the 
 | opus | 1 |
 | opusplan | 1 |
 
-### Skills: 56 total
+### Skills: 58 total
 
 Model pinning (same unset semantics as agents above):
 
 | Model | Count |
 |---|---|
-| unset | 48 |
+| unset | 50 |
 | sonnet | 8 |
 
 Permission blast radius (`allowed-tools` pre-approves tools for the invoking turn only — it is a blast-radius signal, never a capability restriction; see FD-1):
 
 | Blast radius | Count |
 |---|---|
-| none | 32 |
+| none | 34 |
 | narrow (1-3) | 3 |
 | moderate (4-7) | 4 |
 | broad (8+) | 17 |
@@ -93,6 +93,7 @@ Permission blast radius (`allowed-tools` pre-approves tools for the invoking tur
 | Path | Name | Model | Blast radius | Allowed-tools count |
 |---|---|---|---|---|
 | `skills/.trash/1796407277641-2321-7c960e2a1386025704f596d65c8b0ec5-W5kVKn/artifact-emulator/SKILL.md` | artifact-emulator | unset | none | 0 |
+| `skills/.trash/1796763042173-19529-d6034e5dc0a57ea7efd4a5ddc083cda0-GJ1cov/health-journal-entry/SKILL.md` | health-journal-entry | unset | none | 0 |
 | `skills/analytics-setup/SKILL.md` | analytics-setup | sonnet | broad (8+) | 8 |
 | `skills/auth-setup/SKILL.md` | auth-setup | sonnet | broad (8+) | 8 |
 | `skills/book-draft/SKILL.md` | book-draft | unset | broad (8+) | 8 |
@@ -128,6 +129,7 @@ Permission blast radius (`allowed-tools` pre-approves tools for the invoking tur
 | `skills/sandbox/SKILL.md` | sandbox | unset | moderate (4-7) | 4 |
 | `skills/self-improve/SKILL.md` | self-improve | unset | broad (8+) | 9 |
 | `skills/sync-claude/SKILL.md` | sync-claude | unset | moderate (4-7) | 6 |
+| `skills/synced/6877d21a-3588-4bb7-9860-a2ba1fc183a3_6ad282f3-ccaa-4f73-812c-917012b1def1/android-widget-builder/SKILL.md` | android-widget-builder | unset | none | 0 |
 | `skills/synced/6877d21a-3588-4bb7-9860-a2ba1fc183a3_6ad282f3-ccaa-4f73-812c-917012b1def1/built-in-browser/SKILL.md` | built-in-browser | unset | none | 0 |
 | `skills/synced/6877d21a-3588-4bb7-9860-a2ba1fc183a3_6ad282f3-ccaa-4f73-812c-917012b1def1/chrome-browser/SKILL.md` | chrome-browser | unset | none | 0 |
 | `skills/synced/6877d21a-3588-4bb7-9860-a2ba1fc183a3_6ad282f3-ccaa-4f73-812c-917012b1def1/computer-use/SKILL.md` | computer-use | unset | none | 0 |
@@ -135,8 +137,8 @@ Permission blast radius (`allowed-tools` pre-approves tools for the invoking tur
 | `skills/synced/6877d21a-3588-4bb7-9860-a2ba1fc183a3_6ad282f3-ccaa-4f73-812c-917012b1def1/docs/SKILL.md` | docs | unset | none | 0 |
 | `skills/synced/6877d21a-3588-4bb7-9860-a2ba1fc183a3_6ad282f3-ccaa-4f73-812c-917012b1def1/docx/SKILL.md` | docx | unset | none | 0 |
 | `skills/synced/6877d21a-3588-4bb7-9860-a2ba1fc183a3_6ad282f3-ccaa-4f73-812c-917012b1def1/google-workspace/SKILL.md` | google-workspace | unset | none | 0 |
-| `skills/synced/6877d21a-3588-4bb7-9860-a2ba1fc183a3_6ad282f3-ccaa-4f73-812c-917012b1def1/health-journal-entry/SKILL.md` | health-journal-entry | unset | none | 0 |
 | `skills/synced/6877d21a-3588-4bb7-9860-a2ba1fc183a3_6ad282f3-ccaa-4f73-812c-917012b1def1/import-memory/SKILL.md` | import-memory | unset | none | 0 |
+| `skills/synced/6877d21a-3588-4bb7-9860-a2ba1fc183a3_6ad282f3-ccaa-4f73-812c-917012b1def1/iphone-widget-builder/SKILL.md` | iphone-widget-builder | unset | none | 0 |
 | `skills/synced/6877d21a-3588-4bb7-9860-a2ba1fc183a3_6ad282f3-ccaa-4f73-812c-917012b1def1/morning/SKILL.md` | morning | unset | none | 0 |
 | `skills/synced/6877d21a-3588-4bb7-9860-a2ba1fc183a3_6ad282f3-ccaa-4f73-812c-917012b1def1/pdf/SKILL.md` | pdf | unset | none | 0 |
 | `skills/synced/6877d21a-3588-4bb7-9860-a2ba1fc183a3_6ad282f3-ccaa-4f73-812c-917012b1def1/pptx/SKILL.md` | pptx | unset | none | 0 |

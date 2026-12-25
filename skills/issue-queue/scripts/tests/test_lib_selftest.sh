@@ -85,6 +85,10 @@ fixture_cleanup
 fixture_repo inplace
 check "date: -v2H and -v22H answer for their hour" \
   '[[ "$(date -v2H -v0M -v0S +%s)" == 1002 && "$(date -v22H -v0M -v0S +%s)" == 1022 ]]'
+check "date: weekday is fixed unless scripted" \
+  '[[ "$(date +%u)" == 3 && "$(IQ_STUB_WEEKDAY=6 date +%u)" == 6 ]]'
+check "date: -v+2d answers the Monday constant only at 02:00" \
+  '[[ "$(date -v+2d -v2H -v0M -v0S +%s)" == 3000 && "$(date -v+2d -v22H -v0M -v0S +%s)" == 0 ]]'
 check "date: -v+1d answers next-day constant" '[[ "$(date -v+1d -v2H +%s)" == 2000 ]]'
 fixture_cleanup
 
@@ -109,5 +113,13 @@ L="$(mktemp -d)"; cp "$IQ_TEST_LIB"/*.sh "$L/"
 check "IQ_TEST_LIB: stubs.sh loads from the given path" \
   '[[ "$(IQ_TEST_LIB="$L" bash -c "source \"\$IQ_TEST_LIB/stubs.sh\"; declare -F stub_script")" == "stub_script" ]]'
 rm -rf "$L"
+
+# AC8: no suite with git fixtures runs when git would ignore the fixture's path
+NOGIT="$(mktemp -d)/none"
+gout="$(GIT_DIR="$NOGIT" bash -c "source '$IQ_TEST_LIB/fixture.sh'" 2>&1)"; grc=$?
+check "fixture.sh refuses an inherited GIT_DIR" '[[ "$grc" == 2 && "$gout" == *"GIT_DIR is set"* ]]'
+gout="$(GIT_DIR="$NOGIT" node "$HERE/report-entry.test.mjs" 2>&1)"; grc=$?
+check "report-entry refuses an inherited GIT_DIR" '[[ "$grc" != 0 && "$gout" == *"GIT_DIR is set"* ]]'
+rm -rf "$(dirname "$NOGIT")"
 
 summary
