@@ -1,5 +1,16 @@
 # PR and Branch Workflow
 
+## Never work on main
+
+Do not edit, commit or push on `main` (or `master`, or whatever the default
+branch is). This applies to every repo, including docs-only changes.
+
+- Before the first file change, check the current branch. If it is the default
+  branch, create a branch named as below and work there.
+- Changes reach the default branch through a pull request or a merge the user
+  asks for.
+- Only exception: the initial commit of a new, empty repo.
+
 ## Branch naming
 
 - `feature/<short-description>` — new functionality
