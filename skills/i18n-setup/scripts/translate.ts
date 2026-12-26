@@ -1,7 +1,7 @@
 #!/usr/bin/env tsx
 /**
  * Translate English locale JSON files into all 17 target languages using
- * Claude (model: ANTHROPIC_MODEL env var, default claude-opus-4-8).
+ * Claude (model: ANTHROPIC_MODEL env var, default claude-sonnet-5-5).
  *
  * Usage:
  *   ANTHROPIC_API_KEY=sk-... npx tsx scripts/translate.ts
@@ -10,12 +10,25 @@
  *   ANTHROPIC_API_KEY=sk-... npx tsx scripts/translate.ts --force        # overwrite existing
  *
  * ADAPT: keep NAMESPACES in sync with src/i18n/index.ts and scripts/i18n-audit.ts.
+ *        `npm run i18n:check-namespaces` (scripts/check-namespaces.ts) verifies
+ *        this automatically — it cannot be a straight import because
+ *        src/i18n/index.ts runs browser-only side effects at module load time.
  */
 import Anthropic from '@anthropic-ai/sdk';
 import fs from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 const LOCALES_DIR = path.resolve(import.meta.dirname, '../src/i18n/locales');
+
+// Retries and backoff are owned by the SDK: it backs off with jitter, honors
+// retry-after, and retries only 408/409/429/5xx and connection errors — never
+// other 4xx. No hand-rolled retry wrapper is layered on top.
+const TRANSLATE_TIMEOUT_MS = 60_000; // one namespace is a long generation
+const TRANSLATE_MAX_RETRIES = 2;
+const DEFAULT_MODEL = 'claude-sonnet-5-5';
+// One language x one namespace per call; raise only if a namespace truncates.
+const TRANSLATE_MAX_TOKENS = 8192;
 
 const TARGET_LANGUAGES: Record<string, string> = {
   es: 'Spanish (Latin America)',
@@ -78,6 +91,70 @@ function unflatten(flat: Record<string, string>): Record<string, unknown> {
   return out;
 }
 
+// ADAPT: update the system prompt's app description and any locale-specific rules
+const SYSTEM_PROMPT = `You are a professional software localisation expert translating UI strings for a web application.
+
+Rules:
+1. Return ONLY a valid JSON object mapping each input key to its translated value.
+2. Preserve ALL {{variable}} interpolation placeholders exactly — do not translate them.
+3. Preserve _one / _other plural suffix patterns in the keys — only translate the values.
+4. Keep HTML entities (&amp; etc) unchanged.
+5. Match the register (formal/informal) and tone of the English source.
+6. For Japanese: only use the _other plural form; the _one form may be the same.
+7. Translate naturally — not word-for-word. Consider the usage context provided.`;
+
+/** Loads per-key translator notes for `ns` from the optional manifest. */
+async function loadTranslationContext(ns: string): Promise<Record<string, string>> {
+  try {
+    const { TRANSLATION_CONTEXT } = await import('../src/i18n/manifest.ts');
+    return TRANSLATION_CONTEXT[ns] ?? {};
+  } catch (err) {
+    if ((err as { code?: string }).code !== 'ERR_MODULE_NOT_FOUND') throw err;
+    // manifest is optional — no TRANSLATION_CONTEXT exists for this project
+    return {};
+  }
+}
+
+function buildUserPrompt(
+  ns: string,
+  langName: string,
+  entries: Array<{ key: string; english: string; context: string }>
+): string {
+  return `Translate the following namespace ("${ns}") from English into ${langName}.
+
+Input (JSON array):
+${JSON.stringify(entries, null, 2)}
+
+Return a JSON object with the same keys and translated values. No markdown, no explanation — just the JSON.`;
+}
+
+/** Calls Claude (SDK-managed retries/timeout) and parses its JSON reply. */
+export async function requestTranslation(
+  client: Anthropic,
+  userPrompt: string,
+  target: { ns: string; lang: string }
+): Promise<Record<string, string>> {
+  const message = await client.messages.create({
+    model: process.env.ANTHROPIC_MODEL ?? DEFAULT_MODEL,
+    max_tokens: TRANSLATE_MAX_TOKENS,
+    system: SYSTEM_PROMPT,
+    messages: [{ role: 'user', content: userPrompt }],
+  });
+  const where = `${target.lang}/${target.ns}`;
+  if (message.stop_reason === 'max_tokens') {
+    throw new Error(`Translation for ${where} truncated at max_tokens (${TRANSLATE_MAX_TOKENS})`);
+  }
+
+  const rawText = message.content
+    .filter((b) => b.type === 'text')
+    .map((b) => (b as { type: 'text'; text: string }).text)
+    .join('');
+
+  const jsonMatch = rawText.match(/\{[\s\S]*\}/);
+  if (!jsonMatch) throw new Error(`No JSON found in translation response for ${where}`);
+  return JSON.parse(jsonMatch[0]) as Record<string, string>;
+}
+
 async function translateNamespace(
   client: Anthropic,
   ns: string,
@@ -98,58 +175,17 @@ async function translateNamespace(
 
   const enRaw = JSON.parse(fs.readFileSync(enPath, 'utf-8')) as Record<string, unknown>;
   const flatEn = flattenJson(enRaw);
-
-  let contextMap: Record<string, string> = {};
-  try {
-    const { TRANSLATION_CONTEXT } = await import('../src/i18n/manifest.ts');
-    contextMap = TRANSLATION_CONTEXT[ns] ?? {};
-  } catch {
-    // manifest is optional
-  }
-
+  const contextMap = await loadTranslationContext(ns);
   const entries = Object.entries(flatEn).map(([key, value]) => ({
     key,
     english: value,
     context: contextMap[key] ?? '',
   }));
 
-  // ADAPT: update the system prompt's app description and any locale-specific rules
-  const systemPrompt = `You are a professional software localisation expert translating UI strings for a web application.
-
-Rules:
-1. Return ONLY a valid JSON object mapping each input key to its translated value.
-2. Preserve ALL {{variable}} interpolation placeholders exactly — do not translate them.
-3. Preserve _one / _other plural suffix patterns in the keys — only translate the values.
-4. Keep HTML entities (&amp; etc) unchanged.
-5. Match the register (formal/informal) and tone of the English source.
-6. For Japanese: only use the _other plural form; the _one form may be the same.
-7. Translate naturally — not word-for-word. Consider the usage context provided.`;
-
-  const userPrompt = `Translate the following namespace ("${ns}") from English into ${langName}.
-
-Input (JSON array):
-${JSON.stringify(entries, null, 2)}
-
-Return a JSON object with the same keys and translated values. No markdown, no explanation — just the JSON.`;
-
   console.log(`  Translating ${lang}/${ns}.json (${entries.length} strings)…`);
+  const userPrompt = buildUserPrompt(ns, langName, entries);
+  const translated = await requestTranslation(client, userPrompt, { ns, lang });
 
-  const message = await client.messages.create({
-    model: process.env.ANTHROPIC_MODEL ?? 'claude-opus-4-8',
-    max_tokens: 4096,
-    system: systemPrompt,
-    messages: [{ role: 'user', content: userPrompt }],
-  });
-
-  const rawText = message.content
-    .filter((b) => b.type === 'text')
-    .map((b) => (b as { type: 'text'; text: string }).text)
-    .join('');
-
-  const jsonMatch = rawText.match(/\{[\s\S]*\}/);
-  if (!jsonMatch) throw new Error(`No JSON found in response for ${lang}/${ns}`);
-
-  const translated = JSON.parse(jsonMatch[0]) as Record<string, string>;
   const mergedFlat: Record<string, string> = { ...flatEn, ...translated };
   const output = unflatten(mergedFlat);
 
@@ -164,7 +200,11 @@ async function main() {
     console.error('ERROR: ANTHROPIC_API_KEY environment variable is not set.');
     process.exit(1);
   }
-  const client = new Anthropic({ apiKey });
+  const client = new Anthropic({
+    apiKey,
+    timeout: TRANSLATE_TIMEOUT_MS,
+    maxRetries: TRANSLATE_MAX_RETRIES,
+  });
   for (const [lang, langName] of Object.entries(langsToTranslate)) {
     console.log(`\nLanguage: ${langName} (${lang})`);
     for (const ns of nsToTranslate) {
@@ -174,4 +214,10 @@ async function main() {
   console.log('\nDone.');
 }
 
-main().catch((err) => { console.error(err); process.exit(1); });
+// Run only when executed directly, so tests can import requestTranslation.
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main().catch((err) => {
+    console.error(err instanceof Error ? err.message : err);
+    process.exit(1);
+  });
+}

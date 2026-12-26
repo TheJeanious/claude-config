@@ -4,6 +4,9 @@
 
 import { createDbClient } from '../db/client';
 import { Env } from '../types';
+import { createLogger, idForLog } from '../logger';
+
+const logger = createLogger('compliance');
 
 export const AuditAction = {
   USER_DATA_EXPORTED: 'user_data_exported',
@@ -40,27 +43,19 @@ export async function logAuditEvent(
   ctx: ExecutionContext,
   params: AuditEventParams
 ): Promise<void> {
-  const db = await createDbClient(env);
+  const db = createDbClient(env);
+  const metadata = params.metadata ? JSON.stringify(params.metadata) : null;
   try {
     await db.query(
       `INSERT INTO audit_logs
          (actor_id, action, target_type, target_id, metadata, ip_address)
        VALUES ($1, $2, $3, $4, $5, $6::inet)`,
-      [
-        params.actorId,
-        params.action,
-        params.targetType,
-        params.targetId,
-        params.metadata ? JSON.stringify(params.metadata) : null,
-        params.ipAddress ?? null,
-      ]
+      [params.actorId, params.action, params.targetType, params.targetId, metadata, params.ipAddress ?? null]
     );
   } catch (err) {
     // Log but never throw — audit logging must not break the request
-    console.error(
-      '[audit]', params.action,
-      err instanceof Error ? err.message : String(err)
-    );
+    const error = err instanceof Error ? err.message : String(err);
+    logger.error('audit log write failed', { action: params.action, target_id: idForLog(params.targetId), error });
   } finally {
     await db.end();
   }

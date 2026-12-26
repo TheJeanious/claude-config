@@ -82,15 +82,25 @@ already exists.
 
 **Existing mechanism:** `skills/self-improve`'s Phase 1 roster includes
 Agent B, scoped to "Model version and API surface changes"
-(`skills/self-improve/references/phase1-research-agents.md:40`). Each
+(the Agent B row of the Phase 1 table in `skills/self-improve/SKILL.md` and
+its prompt under `### Agent B` in
+`skills/self-improve/references/phase1-research-agents.md`). Each
 self-improve run, Agent B fetches `code.claude.com/docs/en/model-config`
 and the current Anthropic model-migration guide and checks for new
 aliases, effort levels, deprecated parameters, and tokenizer changes
 against what the config currently assumes.
 
+**Deprecated set:** the set the fleet-drift check compares against agent
+`model:` fields is every model ID or alias with status `Deprecated` or
+`Retired` on
+`https://platform.claude.com/docs/en/about-claude/model-deprecations`,
+fetched by Agent B each run (one fetch; Agent B has no fetch cap). Aliases
+in Agent B's pre-seeded table are not deprecated by being listed there. See
+`skills/self-improve/references/fleet-monitoring-drift.md`.
+
 **Where the finding lands:** every Phase 1 agent, Agent B included, writes
 its full output to `.agent-notes/self-improve-phase1-B.md` before returning
-(`skills/self-improve/SKILL.md:44`). From there it is folded into the
+(the "Phase 1 completion" paragraph of `skills/self-improve/SKILL.md`). From there it is folded into the
 Phase 3 dedup pass at `.agent-notes/self-improve-phase3.md` and surfaces in
 the Phase 4 report at `~/.claude/code-review-tasks.md`. (The Agent B
 section of `phase1-research-agents.md` itself doesn't restate this path —
@@ -114,3 +124,29 @@ open gap is the same one `docs/fleet/monitoring.md` already names for
 MEASURE 1.2 — self-improve runs are operator-triggered, not scheduled, so
 "periodic" monitoring of model/API drift today means "whenever the
 operator invokes it," not a calendar guarantee.
+
+## Agent frontmatter knobs (S-150)
+
+Verdicts recorded 2026-11-30 against
+`https://code.claude.com/docs/en/sub-agents` (fetched that day). No agent
+frontmatter changed: a knob is applied only on measured evidence, and none
+was measured in this run.
+
+- **`omitClaudeMd`: defer.** The field (v2.1.271+) starts a subagent without
+  the user, project and local CLAUDE.md files; the doc row does not say it
+  omits `rules/`. CLAUDE.md is 37 lines here and `rules/` is 1160, so the
+  saving per spawn is small next to what still loads. CLAUDE.md does load
+  into subagents by default, so the knob is relevant for read-only agents
+  that take everything from the delegation prompt. Revisit with a headless
+  token comparison on one read-only agent; `agent.frontmatter.schema.json`
+  must accept the key first.
+- **`maxTurns`: reject for now.** The doc gives no default. At the limit the
+  subagent returns output marked partial (v2.1.246+) and can be resumed. No
+  live agent has a recorded runaway, so a cap has no number to be set from.
+  Revisit if `logs/hook-events.jsonl` shows a subagent that needed stopping.
+- **`isolation: worktree`: reject for fleet agents.** The worktree copy
+  branches from the default branch, not the parent session's `HEAD`, so an
+  agent working a mission brief on a feature branch would not see that
+  branch's earlier task commits. Mission briefs also rely on one shared tree
+  with disjoint write-sets and orchestrator commits. Revisit for a read-only
+  or default-branch-only agent, where the base-branch behaviour is harmless.

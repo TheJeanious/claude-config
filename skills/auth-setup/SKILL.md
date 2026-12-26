@@ -1,40 +1,26 @@
 ---
 name: auth-setup
-description: Scaffold OAuth authentication (LinkedIn, Google, Microsoft) into a Cloudflare Workers + Neon PostgreSQL + React/Vite project using KV-backed sessions and HMAC-signed stateless OAuth state.
+description: Scaffold OAuth authentication (LinkedIn, Google, Microsoft) into a Cloudflare Workers + Neon PostgreSQL + React/Vite project using KV-backed sessions and HMAC-signed OAuth state.
 user-invocable: true
+disable-model-invocation: true
 allowed-tools: Read, Write, Edit, Bash, Glob, Grep, WebFetch, WebSearch
+model: sonnet
 ---
-
-Model routing: Sonnet for implementation steps; WebFetch verification steps need no routing.
 
 # /auth-setup
 
 Scaffold OAuth authentication (LinkedIn, Google, Microsoft) into a
 Cloudflare Workers + Neon PostgreSQL + React/Vite project. Uses KV-backed
-sessions and HMAC-signed stateless OAuth state.
+sessions and HMAC-signed OAuth state.
 
 ---
 
 ## Step 0 — Resume check
 
-Before doing anything else, check whether `.auth-setup-progress.md` exists in
-the working directory.
-
-**If it exists:**
-1. Read it.
-2. If `collected_inputs: true` is present, extract the stored inputs — do not
-   re-ask any question whose answer is already recorded.
-3. Find the first step checkbox that is still `[ ]` (unchecked).
-4. Print: `Resuming from [step name].`
-5. Skip Step 1 entirely and jump directly to the first unchecked step.
-
-**If it does not exist:** continue to Step 1 as normal.
-
-**Step execution policy (applies to Steps 1b–15):**
-After completing each step, mark its checkbox `[x]` in
-`.auth-setup-progress.md`. If a step's verify check fails, stop and report the
-full error — do not continue to the next step. The user must resolve the issue
-and resume (Step 0 will pick up from the first unchecked step on the next run).
+Read `~/.claude/skills/_shared/progress-protocol.md` and run its resume
+check now for progress file `.auth-setup-progress.md`. On resume, skip Step 1
+(inputs); jump to the first unchecked id. If no progress file exists, continue
+to Step 1. Follow the protocol's step execution policy for every step.
 
 ---
 
@@ -63,6 +49,8 @@ working directory before doing any implementation work:
 
 ```
 # Auth Setup Progress
+repo_root: <git rev-parse --show-toplevel, else pwd>
+started: <ISO 8601 timestamp>
 collected_inputs: true
 
 ## Inputs
@@ -103,6 +91,10 @@ strings the templates use:
 If an endpoint or scope has changed (e.g. LinkedIn's `w_member_social`,
 Microsoft tenant path), update the templated values before relying on them.
 
+Also set `OAUTH.<provider>.pkce: true` only where those docs document PKCE
+(S256) for web-server apps with a client secret; if unclear, leave `false` and
+say so in the summary (the state nonce cookie still guards login CSRF).
+
 ---
 
 ## Step 2 — Read the template files
@@ -117,6 +109,8 @@ Template files:
 - `backend/utils_oauth.ts`
 - `backend/middleware_auth.ts`
 - `backend/routes_auth.ts`
+- `backend/routes_auth.test.ts`
+- `backend/middleware_auth.test.ts`
 - `frontend/OAuthProviderIcons.tsx`
 - `frontend/LoginPage.tsx`
 - `frontend/AuthContext.tsx`
@@ -125,22 +119,22 @@ Template files:
 
 ## Step 3 — Database migration
 
-Apply `migrations/001_users_auth.sql` adapted to the chosen providers:
+Write `src/db/migrations/NNN_users_auth.sql` (`NNN` = the next free 3-digit
+prefix, per the progress protocol's Migrations section) from
+`migrations/001_users_auth.sql`, adapted to the chosen providers:
 
 - Remove the `UNIQUE` column and `CREATE INDEX` for each unused provider.
 - Remove `linkedin_access_token` if the user said No in step 1 Q2.
 - Add any project-specific columns the user mentioned.
 
-Run the migration against Neon:
-
-```bash
-psql "$DATABASE_URL" -f migrations/001_users_auth.sql
-```
-
 If the users table already exists, convert the `CREATE TABLE IF NOT EXISTS`
 block into `ALTER TABLE ... ADD COLUMN IF NOT EXISTS` statements for each
 missing column, plus `CREATE UNIQUE INDEX IF NOT EXISTS` / `CREATE INDEX IF
 NOT EXISTS` for each missing index.
+
+Never apply it to a remote database (any `$DATABASE_URL` that is not the
+local test database, e.g. Neon) without explicit user approval. The test
+harness (`test/globalSetup.ts`) applies `src/db/migrations/` to the test DB.
 
 ---
 
@@ -167,10 +161,15 @@ Merge `backend/types_auth.ts` into `src/types.ts` (or create it):
 
 ---
 
-## Step 6 — OAuth utilities
+## Step 6 — OAuth utilities and logger
 
 Write `src/utils/oauth.ts` from `backend/utils_oauth.ts`. No provider-specific
 adaptation needed — the utilities are provider-agnostic.
+
+Write `src/logger.ts` from `~/.claude/skills/_shared/templates/logger.ts`
+unless it already exists (never overwrite; keep an old `log()` export as a
+thin wrapper if other code uses it). `middleware/auth.ts` and `routes/auth.ts`
+import `createLogger`/`requestLogger` from it.
 
 ---
 
@@ -197,6 +196,19 @@ Write `src/routes/auth.ts` from `backend/routes_auth.ts`, adapting as follows:
 - Update `safeReturnTo` default path to the value given in step 1 Q3.
 - Update `USER_COLS` to match the actual columns in the users table (including
   any project-specific columns added in step 3).
+
+Do not weaken the OAuth flow binding — it is the login-CSRF defence:
+
+- **State** = `<ts>.<nonce>.<hmac(ts.nonce)>` (`APP_SECRET`); init also sets
+  `oauth_state=<nonce>`. The callback accepts state only if signed, younger
+  than `STATE_EXPIRY_MS`, and its nonce equals the cookie's (constant-time).
+  Rejections log `warn` with `provider` and `reason`
+  (`missing_cookie|nonce_mismatch|expired|bad_mac`), never the values.
+- **PKCE** (`OAUTH.<provider>.pkce: true`): init sends an S256
+  `code_challenge` and keeps the `code_verifier` in an `oauth_pkce` cookie
+  (never in state); the callback passes it to `exchangeCode`.
+- Both cookies: `HttpOnly; Secure; SameSite=Lax; Max-Age=600; Path=/` (Lax:
+  the provider returns via a top-level GET); cleared on every callback.
 
 ---
 
@@ -227,6 +239,9 @@ if (path === '/auth/linkedin/callback') return handleLinkedInCallback(request, e
 if (path === '/auth/logout' && method === 'POST') return handleLogout(request, env);
 ```
 
+Build error `Response`s per call, never at module scope — see the
+`unauthorized()` helper and its comment in Step 10.
+
 ---
 
 ## Step 10 — `/api/me` endpoint
@@ -251,16 +266,24 @@ If the endpoint already exists, verify it returns these fields. If not, add:
 ```typescript
 import { requireAuth } from './middleware/auth';
 
+// Build a fresh 401 per call: a Response built once at module scope binds
+// its body stream to the first request's I/O context, and Workers rejects
+// reuse from another request ("Cannot perform I/O on behalf of a different
+// request").
+function unauthorized(): Response {
+  return new Response('Unauthorized', { status: 401 });
+}
+
 // In the router:
 if (path === '/api/me' && method === 'GET') {
-  const auth = await requireAuth(request, env);
-  if (!auth.user) return new Response('Unauthorized', { status: 401 });
+  const user = await requireAuth(request, env);
+  if (!user) return unauthorized();
   return Response.json({
-    id:          auth.user.id,
-    name:        auth.user.name,
-    email:       auth.user.email,
-    profile_url: auth.user.profile_url,
-    is_admin:    auth.user.is_admin,
+    id:          user.id,
+    name:        user.name,
+    email:       user.email,
+    profile_url: user.profile_url,
+    is_admin:    user.is_admin,
   });
 }
 ```
@@ -320,15 +343,14 @@ Ensure these keys are present in `locales/en/auth.json`:
     "tagline": "Sign in to continue",
     "continueLinkedIn":  "Continue with LinkedIn",
     "continueGoogle":    "Continue with Google",
-    "continueMicrosoft": "Continue with Microsoft",
-    "footer": {
-      "privacy": "Privacy Policy",
-      "terms":   "Terms of Service",
-      "cookies": "Cookie Policy"
-    }
+    "continueMicrosoft": "Continue with Microsoft"
   }
 }
 ```
+
+`login.footer.{privacy,terms,cookies}` are defined by `/compliance-setup`
+(its `i18n/en_auth_consent.json`). If compliance-setup has not run, hardcode
+the footer strings or remove the links (Step 11).
 
 Remove keys for unused providers. If i18n is not set up, hardcode the strings
 in `LoginPage.tsx` and remove the `useTranslation` import.
@@ -391,39 +413,35 @@ Also add `http://localhost:8787/auth/<provider>/callback` for local dev.
 
 ## Step 14b — Write tests
 
-Write at minimum:
-- **Happy-path test**: call `GET /api/me` with a valid session token — assert 200 and expected user fields.
-- **Rejection test**: call `GET /api/me` with no session — assert 401 redirect to `/login`.
-- **Protected route test**: access a protected route without session — assert redirect with `returnTo` param.
+Requires testing-setup's foundation phase (`test/helpers/db.ts`). If it does
+not exist, skip this step, leave `write-tests` unchecked, and say so in the
+summary.
 
-## Step 15 — Verify
+Copy `~/.claude/skills/testing-setup/test/helpers/fixtures_auth.ts` to
+`test/helpers/fixtures_auth.ts` (it imports this skill's `storeSession`, so
+auth-setup copies it). Then write `test/routes/auth.test.ts` and
+`test/middleware/auth.test.ts` from `backend/routes_auth.test.ts` and
+`backend/middleware_auth.test.ts`. They import `truncateAll`/`BASE_URL` from
+`../helpers/db` and `createUserWithSession` from `../helpers/fixtures_auth`.
+Update the relative import paths to match where each file lands, and set the
+test's `PROVIDER` to a kept provider (the PKCE cases need one with
+`pkce: true`; drop them if none). Cover every case in `references/test-cases.md`.
 
-0. Run `npx tsc --noEmit` — fix any type errors before proceeding.
-1. Run the dev server: `npm run dev` (or `npx wrangler dev`)
-2. Navigate to `/login` — confirm the correct provider buttons appear.
-3. Click a provider button — confirm redirect to the OAuth consent screen.
-4. Complete the OAuth flow — confirm redirect to the default post-login path.
-5. Call `GET /api/me` — confirm user fields are returned.
-6. Click sign out — confirm redirect to `/` and session cookie is cleared.
-7. Attempt to access a protected route without a session — confirm redirect
-   to `/login?returnTo=<path>`.
+## Step 15 — Verify (gating; no live credentials needed)
 
----
+1. `npx tsc --noEmit` — fix any type errors before proceeding.
+2. `npx vitest run test/routes/auth.test.ts test/middleware/auth.test.ts` —
+   all pass. If Step 14b was skipped, list this under `Not run:` with why.
 
-## Operational Readiness
+Record each result for the summary. Mark `- [x] verify` when tsc passes and
+vitest passes (or is listed under `Not run:` because Step 14b was skipped).
 
-**SLIs to define before going live:**
-- Login success rate: % of OAuth callback attempts that result in a valid session (target: >99%)
-- Session validation latency p95: time for `requireAuth` to resolve from KV (target: <50ms)
-- OAuth callback error rate: % of `/auth/<provider>/callback` requests that return an error (target: <0.1%)
-- Token refresh failure rate: % of token refresh attempts that fail (target: <0.5%)
+## Manual checks after secrets are set
 
-**Key failure modes:**
-- KV/session store unavailable → all authenticated requests fail; detected by session validation error rate spike; mitigation: circuit-breaker to a read-only degraded state, surface a login-unavailable page rather than a 500
-- OAuth provider outage → login flow broken; detected by OAuth callback error rate exceeding 1%; mitigation: show "Login temporarily unavailable, try again shortly" — do not expose provider error details to the user
-- Token signing key misconfiguration → all JWTs rejected immediately after deploy; detected by auth failure rate spiking post-deploy; mitigation: validate key presence and format in the startup health check before accepting traffic
-
-**Rollback classification:** Reversible — auth config changes (secrets, KV bindings, provider toggles) can be reverted; session data is not migrated by auth-setup, so no data migration is required to roll back.
+The live-flow checks are listed under this heading in
+`references/test-cases.md`. They need the live credentials, KV namespace and
+redirect URIs from Step 14, so they do not gate this skill. Until the user
+runs them, list them under `Not run:` in the summary.
 
 ---
 
@@ -436,12 +454,23 @@ After completing all steps, output:
 
 Providers configured: <list>
 Store LinkedIn token: <yes/no>
-Migration applied: migrations/001_users_auth.sql
+Migration written: src/db/migrations/<NNN>_users_auth.sql (remote apply: <not applied / applied with approval>)
 Routes registered: /auth/<provider>, /auth/<provider>/callback, /auth/logout, /api/me
 Frontend: LoginPage, AuthContext, OAuthProviderIcons
+Checks run: <each Step 15 gating check → pass/fail>
+Not run: <each skipped check and the manual checks, with why> | none
 
 Next steps:
+- Apply the migration to the remote database once you approve it
+- Run the manual checks after secrets are set
+- Review ~/.claude/skills/auth-setup/references/operational-readiness.md (SLIs, rollback)
 - Add KV namespace ID to wrangler.toml
 - Set APP_SECRET, client ID + secret for each provider via wrangler secret put
 - Register redirect URIs in each provider's OAuth app console
 ```
+
+---
+
+## Cleanup
+
+Delete `.auth-setup-progress.md` per the progress protocol.

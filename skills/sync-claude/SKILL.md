@@ -239,7 +239,7 @@ Stage only the files you added or modified — do not use `git add -A`:
 git -C ~/.claude add <file1> <file2> ...
 ```
 
-Commit with a conventional commit message, no attribution trailer (D3):
+Commit with a conventional commit message; attribution per `rules/commits.md`:
 ```
 chore(sync): sync with claude-config upstream
 

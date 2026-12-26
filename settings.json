@@ -134,7 +134,24 @@
       "Bash(pnpm visual:capture)",
       "Bash(pnpm visual:compare)",
       "Bash(npx wrangler:*)",
-      "Bash(npx vite:*)"
+      "Bash(npx vite:*)",
+      "Bash(mkdir -p /Users/jeanseely/git/sustainability-inc/recipes/cookbook/tests/fixtures)",
+      "Bash(pdftotext -layout The_Jeanious_Kitchen_Cookbook_Condensed.pdf -)",
+      "Bash(../../.venv/bin/python3 -m pytest tests/test_condensed_parsing.py -v)",
+      "Bash(../../.venv/bin/python3 -m pytest tests/ -v)",
+      "Bash(../../.venv/bin/python3 -m pytest tests/test_condensed_rendering.py -v)",
+      "Bash(mv ABOUT-AUTHOR-fixture.md ABOUT-THE-AUTHOR-CONDENSED.md)",
+      "Bash(mv EQUIPMENT-fixture.md EQUIPMENT-GUIDE.md)",
+      "Bash(../../.venv/bin/python3 -m pytest tests/ -q)",
+      "Bash(../../.venv/bin/python3 -m pytest tests/test_condensed_build.py -v -m \"not slow\")",
+      "Bash(../../.venv/bin/python3 -c ' *)",
+      "Bash(../../.venv/bin/python3 -m pytest tests/test_condensed_build.py -v)",
+      "Bash(../../.venv/bin/python3 -m coverage run -m pytest -m \"not slow\" -q)",
+      "Bash(../../.venv/bin/python3 -m coverage report)",
+      "Bash(pdftotext -f 24 -l 24 -layout The_Jeanius_Kitchen_Cookbook.pdf -)",
+      "Bash(rm -f recipes/cookbook/.coverage)",
+      "Bash(../../.venv/bin/python3 -m pytest tests/test_real_content_compact_minimal.py -v)",
+      "Bash(../../.venv/bin/python3 -m pytest tests/test_compact_minimal_parsing.py -v)"
     ],
     "additionalDirectories": [
       "/tmp",
@@ -145,7 +162,7 @@
       "/Users/jeanseely/.claude/rules"
     ]
   },
-  "model": "claude-fable-5-1[1m]",
+  "model": "fable[1m]",
   "hooks": {
     "UserPromptSubmit": [
       {
@@ -221,6 +238,11 @@
           {
             "type": "command",
             "command": "python3 ~/.claude/hooks/guard-bash.py"
+          },
+                    {
+            "type": "command",
+            "command": "python3 ~/.claude/hooks/gate-code-search.py",
+            "timeout": 10
           }
         ]
       },
@@ -322,7 +344,6 @@
       }
     }
   },
-  "agentPushNotifEnabled": true,
   "subagentPromptCacheTtl": "1h",
   "effortLevel": "high",
   "modelSettings": {
@@ -330,5 +351,7 @@
       "effortLevel": "medium"
     }
   },
-  "autoMemoryEnabled": true
+  "autoMemoryEnabled": true,
+  "remoteControlAtStartup": true,
+  "agentPushNotifEnabled": true
 }

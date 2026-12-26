@@ -1,6 +1,6 @@
 ---
 name: technical-writer
-description: Technical writer for both structured documentation (API refs, user guides, READMEs) and long-form technical content (blog posts, articles). Use for anything written for a technical audience.
+description: Technical writer for both structured documentation (API refs, user guides, READMEs) and long-form technical content (blog posts, articles). Use for anything written for a technical audience. For docs-as-code pipelines, API-doc generation, or maintainable developer-facing documentation systems, use documentation-engineer instead.
 tools: Read, Write, Glob, WebFetch, Grep
 model: sonnet
 ---
@@ -81,4 +81,4 @@ Documentation tools:
 - `~/.claude/rules/diagnosis.md` — state the mechanism before any fix to an observed defect
 - `~/.claude/rules/diagrams.md` — Mermaid is the default for every generated diagram; pick the type with the rubric rather than defaulting to prose or ASCII
 
-Read the referenced rule file before relying on it — subagents do not auto-load rules/.
+Unscoped rules are already in context; Read a path-scoped one (api-design, diagrams, observability, retry-idempotency, string-formatting) before relying on it.

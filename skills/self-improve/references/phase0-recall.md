@@ -1,31 +1,21 @@
 # Phase 0 — Recall prior findings
 
-Full depth of Phase 0, split out of `SKILL.md` to keep it under Anthropic's
-500-line skill ceiling. The **resume stub** — the check against
-`~/.claude/.self-improve-progress.md` and which `phase-N: done` markers are
-set — lives inline in `SKILL.md`, not here: a resumed run must be able to
-learn it should skip completed phases without first reading this file. A run
-that fails to resume silently redoes Phase 1's nine agents, so the gate must
-never sit behind a hop. What follows is the full Phase 0 text, reproduced
-here for fidelity; SKILL.md keeps its own copy of the resume stub inline.
+Full Phase 0 steps 0-6. The resume stub lives inline in `SKILL.md` (a resume
+must not sit behind a hop).
 
 ---
 
-**Resume check**: Before doing anything, check `~/.claude/.self-improve-progress.md`.
-
-If it exists:
-- If `phase-1: done` is set, skip Phase 1 agents — load their outputs from
-  `.agent-notes/self-improve-phase1-A.md`, `-phase1-B.md`, `-phase1-C.md`, `-phase1-X.md`.
-- If `phase-2: done` is set, skip Phase 2 agents — load their outputs from
-  `.agent-notes/self-improve-phase2-D.md` through `-phase2-H.md`.
-- If `phase-3: done` is set, skip Phase 3 — load deduplicated findings from
-  `.agent-notes/self-improve-phase3.md`.
-- Resume from the first incomplete phase.
-
-Continue with Phase 0 steps 1–6 regardless — they are fast and idempotent.
-
 Before doing any new work, check what's already known:
 
+0. **Archive prior notes (fresh run only).** If
+   `~/.claude/.self-improve-progress.md` does not exist, this is a fresh run:
+   rename every undated `.agent-notes/self-improve-phase*.md` to
+   `self-improve-<its run-start date>-phase*.md` (YYYY-MM-DD; use the
+   earliest mtime in the set if the date is not recorded) before launching
+   any agent. Agent G's and Agent I's launch conditions only check that a
+   note exists, so a leftover undated note would fire them with stale
+   content. On a resume the progress file exists and the undated notes are
+   this run's own, so do not rename them.
 1. Read `.agent-notes/` in the current working directory for
    any session observations from prior runs of this skill.
 2. State what was found and how it affects scope. If a prior

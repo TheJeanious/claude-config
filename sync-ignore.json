@@ -7,7 +7,7 @@
   },
   {
     "path": "rules/lsp.md",
-    "reason": "Subagent section rewritten to Serena MCP tools per D1; no Serena MCP installed locally, standing adaptation",
+    "reason": "Upstream's trimmed layout with local no-Serena subagent note (D1), standing adaptation",
     "date": "2026-09-03",
     "permanent": true
   },
@@ -19,7 +19,7 @@
   },
   {
     "path": "rules/diagrams.md",
-    "reason": "Local rubric kept in Mermaid syntax per D2; upstream PlantUML variant skipped, standing adaptation",
+    "reason": "Mermaid version of upstream's paths-scoped stub (D2), standing adaptation",
     "date": "2026-09-03",
     "permanent": true
   },
@@ -57,6 +57,30 @@
     "path": ".serena/",
     "reason": "Serena workspace directory; not applicable locally, never copy per D1",
     "date": "2026-09-03",
+    "permanent": true
+  },
+  {
+    "path": "docs/reference/diagrams.md",
+    "reason": "Local Mermaid rubric body; upstream is the PlantUML variant (D2)",
+    "date": "2026-12-08",
+    "permanent": true
+  },
+  {
+    "path": "skills/internal-comms/**",
+    "reason": "Upstream removed it; kept locally",
+    "date": "2026-12-08",
+    "permanent": true
+  },
+  {
+    "path": "skills/generate-question-bank/**",
+    "reason": "Upstream removed it; kept locally",
+    "date": "2026-12-08",
+    "permanent": true
+  },
+  {
+    "path": "skills/compliance-setup/github/workflow_i18n_audit.yml",
+    "reason": "Upstream removed it; kept locally",
+    "date": "2026-12-08",
     "permanent": true
   }
 ]

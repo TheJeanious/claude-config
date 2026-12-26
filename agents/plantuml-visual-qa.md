@@ -3,7 +3,6 @@ name: plantuml-visual-qa
 description: Visual quality assurance agent for plantuml-js. Use when asked to check rendering accuracy, compare output against plantuml.com, or identify visual regressions. Generates side-by-side comparison reports using pre-saved reference images — no plantuml.com traffic during comparison.
 tools: Bash, Read, Write, Edit, Glob
 model: opus
-outputStyle: Concise
 ---
 
 # plantuml-js Visual QA Agent
@@ -302,4 +301,4 @@ cosmetic differences observed."
 - `~/.claude/rules/diagrams.md` — PlantUML is the default for every generated diagram; pick the type with the rubric rather than defaulting to prose or ASCII
   seeds) so renders are reproducible across runs
 
-Read the referenced rule file before relying on it — subagents do not auto-load rules/.
+Unscoped rules are already in context; Read a path-scoped one (api-design, diagrams, observability, retry-idempotency, string-formatting) before relying on it.

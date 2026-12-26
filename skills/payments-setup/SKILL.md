@@ -2,10 +2,10 @@
 name: payments-setup
 description: Scaffold Stripe Checkout, session pack credits, idempotent webhook handling, and an admin coupon management system into a Cloudflare Workers + Neon PostgreSQL + React/Vite project.
 user-invocable: true
+disable-model-invocation: true
 allowed-tools: Read, Write, Edit, Bash, Glob, Grep, WebFetch, WebSearch
+model: sonnet
 ---
-
-Model routing: Sonnet for implementation steps; WebFetch verification steps need no routing.
 
 # /payments-setup
 
@@ -21,25 +21,10 @@ purchased upfront and never expire.
 
 ## Step 0 — Resume check
 
-Before doing anything else, check whether `.payments-setup-progress.md` exists
-in the working directory.
-
-**If it exists:**
-1. Read it.
-2. If `collected_inputs: true` is present, extract the stored inputs — do not
-   re-ask any question whose answer is already recorded.
-3. Find the first step checkbox that is still `[ ]` (unchecked).
-4. Print: `Resuming from [step name].`
-5. Skip Steps 1 entirely and jump directly to the first unchecked step.
-
-**If it does not exist:** continue to Step 1 as normal.
-
-**Step execution policy (applies to Steps 2–16):**
-After completing each step, mark its checkbox `[x]` in
-`.payments-setup-progress.md`. If a step's verify check fails, stop and report
-the full error — do not continue to the next step. The user must resolve the
-issue and resume (Step 0 will pick up from the first unchecked step on the next
-run).
+Read `~/.claude/skills/_shared/progress-protocol.md` and run its resume
+check now for progress file `.payments-setup-progress.md`. On resume, skip
+Step 1 (inputs); jump to the first unchecked id. If no progress file exists,
+continue to Step 1. Follow the protocol's step execution policy for every step.
 
 ---
 
@@ -71,6 +56,8 @@ working directory before doing any implementation work:
 
 ```
 # Payments Setup Progress
+repo_root: <output of git rev-parse --show-toplevel>
+started: <ISO 8601 timestamp>
 collected_inputs: true
 
 ## Inputs
@@ -84,6 +71,7 @@ collected_inputs: true
 - [ ] constants
 - [ ] types
 - [ ] code-generation-utility
+- [ ] logger
 - [ ] payment-routes
 - [ ] coupon-routes
 - [ ] register-routes
@@ -101,11 +89,15 @@ collected_inputs: true
 ## Step 2 — Install the Stripe SDK
 
 ```bash
-npm install stripe
+# Pick <V> = `npm view stripe version`, then record it in the progress file
+# `## Inputs` (and the decision journal when running under a mission).
+# (Checked 2026-11-30: <V> = 23.2.0.)
+npm install --save-exact stripe@<V>
 ```
 
 Verify the installed version and update `STRIPE_API_VERSION` in constants
-to match (check `node_modules/stripe/package.json` → `"apiVersion"`).
+to match the package's pinned API version (`ApiVersion` in
+`node_modules/stripe/cjs/apiVersion.js`; `2026-11-18.endive` for 23.2.0).
 
 ---
 
@@ -116,8 +108,11 @@ WebFetch the current Stripe docs and check the shapes the templates depend on:
 
 - Checkout Sessions create params and the `success_url`/`cancel_url` behavior
   — https://docs.stripe.com/api/checkout/sessions/create
-- The `checkout.session.completed` event payload the webhook parses
-  — https://docs.stripe.com/api/events/types#event_types-checkout.session.completed
+- The `checkout.session.completed` / `async_payment_succeeded` /
+  `async_payment_failed` payloads and `payment_status` the webhook branches on
+  — https://docs.stripe.com/checkout/fulfillment
+- Idempotency-key semantics (`idempotencyKey` on Checkout Session create)
+  — https://docs.stripe.com/api/idempotent_requests
 - The pinned `STRIPE_API_VERSION` is still current/supported
   — https://docs.stripe.com/api/versioning
 
@@ -138,6 +133,8 @@ Read all templates in this skill directory before writing any code:
 - `backend/utils_code_generation.ts`
 - `backend/routes_payments.ts`
 - `backend/routes_coupons.ts`
+- `backend/routes_payments.test.ts`
+- `backend/routes_coupons.test.ts`
 - `frontend/api_payments.ts`
 - `frontend/BuyPacksSection.tsx`
 - `frontend/RedeemCouponSection.tsx`
@@ -148,14 +145,16 @@ Read all templates in this skill directory before writing any code:
 
 ## Step 4 — Database migrations
 
-Apply both migration files against Neon:
+Write both migration files to `src/db/migrations/` per the progress
+protocol's Migrations section: `001_`/`002_` are template names only. Assign
+the next free 3-digit prefix to `session_packs` and the one after it to
+`coupons` (highest existing `004_` gives `005_session_packs.sql` and
+`006_coupons.sql`), so they sort after the `users` migration they reference.
+The test harness applies them to the test database. Never apply them to a
+remote database (Neon `$DATABASE_URL`) without explicit user approval; on
+approval, run `psql "$DATABASE_URL" -f <file>` for each, in prefix order.
 
-```bash
-psql "$DATABASE_URL" -f migrations/001_session_packs.sql
-psql "$DATABASE_URL" -f migrations/002_coupons.sql
-```
-
-Adapt before applying:
+Adapt before writing:
 - Update `pack_size IN (1, 3, 10)` CHECK constraints to match the pack
   sizes confirmed in step 1.
 - If applying to an existing schema, convert `CREATE TABLE IF NOT EXISTS`
@@ -202,6 +201,16 @@ Update the import in `routes_coupons.ts` to match the actual utility path.
 
 ---
 
+## Step 7b — Logger
+
+Write `src/logger.ts` from `~/.claude/skills/_shared/templates/logger.ts`
+unless it already exists (e.g. from `/auth-setup`; never overwrite; keep an old
+`log()` export as a thin wrapper if other code uses it). `routes/payments.ts`
+and `routes/coupons.ts` import `createLogger`/`requestLogger`/`idForLog` from
+it; if an existing `src/logger.ts` lacks `idForLog`, add it from the template.
+
+---
+
 ## Step 8 — Payment routes
 
 Write `src/routes/payments.ts` from `backend/routes_payments.ts`, adapting:
@@ -241,9 +250,9 @@ import {
 
 // Payments
 if (path === '/api/buy' && method === 'POST') {
-  const auth = await requireAuth(request, env);
-  if (!auth.user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
-  return handleBuyPack(request, env, auth.user);
+  const user = await requireAuth(request, env);
+  if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
+  return handleBuyPack(request, env, user);
 }
 if (path === '/stripe/webhook' && method === 'POST')
   return handleStripeWebhook(request, env, ctx);
@@ -312,7 +321,7 @@ Adapt:
 - Update the `navigate` path for coupon detail (default: `/admin/coupons/:id`).
 - Update `AdminCoupon` import path.
 - Pass the `api` prop from the router or use a module-level import.
-- Update `VALID_PACK_SIZES` and `MAX_COUPON_USES` imports to the shared
+- Update `VALID_PACK_SIZES` and `MAX_COUPON_COUNT` imports to the shared
   constants location.
 - Replace `t()` with hardcoded strings if i18n is not set up.
 
@@ -329,69 +338,8 @@ Protect these routes: only render them when `user.is_admin` is true.
 
 ## Step 14 — i18n keys
 
-If `/i18n-setup` has been run, add these keys to `locales/en/dashboard.json`:
-
-```json
-{
-  "buySessions": {
-    "heading":       "Buy Sessions",
-    "subtitle":      "Credits never expire.",
-    "session":       "{{count}} session",
-    "session_other": "{{count}} sessions",
-    "redirecting":   "Redirecting…",
-    "checkoutError": "Checkout failed. Please try again."
-  },
-  "coupon": {
-    "heading":     "Redeem a Coupon",
-    "placeholder": "XXXX-XXXX",
-    "redeem":      "Redeem",
-    "redeeming":   "Redeeming…",
-    "success":     "{{count}} session added!",
-    "success_other": "{{count}} sessions added!",
-    "error":       "Failed to redeem coupon."
-  },
-  "adminCoupons": {
-    "pageTitle":      "Coupon Management",
-    "createHeading":  "Issue a Coupon",
-    "listHeading":    "All Coupons",
-    "noResults":      "No coupons yet.",
-    "session":        "{{count}} session",
-    "session_other":  "{{count}} sessions",
-    "unrestricted":   "Any",
-    "expired":        "Expired",
-    "usageCount":     "{{used}} / {{max}}",
-    "colCode":        "Code",
-    "colPack":        "Pack",
-    "colEmail":       "Email",
-    "colStatus":      "Status",
-    "colExpires":     "Expires",
-    "colCreated":     "Created",
-    "detailBack":     "← All Coupons",
-    "detailPack":     "Pack",
-    "detailMaxUses":  "Max Uses",
-    "detailStatus":   "Status",
-    "detailExpires":  "Expires",
-    "detailCreated":  "Created",
-    "detailRestrictedTo": "Restricted To",
-    "detailRedemptions":  "Redemptions",
-    "detailNoRedemptions": "No redemptions yet.",
-    "detailColName":       "Name",
-    "detailColEmail":      "Email",
-    "detailColRedeemedAt": "Redeemed At"
-  },
-  "issueCoupon": {
-    "packLabel":        "Pack Size",
-    "maxUsesLabel":     "Max Redemptions",
-    "expiresLabel":     "Expires",
-    "emailLabel":       "Restrict to Email (optional)",
-    "emailPlaceholder": "user@example.com",
-    "issue":            "Issue Coupon",
-    "issuing":          "Issuing…",
-    "result":           "Generated code:",
-    "error":            "Failed to issue coupon."
-  }
-}
-```
+If `/i18n-setup` has been run, read `references/i18n-keys.md` for the full
+key block and merge it into `locales/en/dashboard.json`.
 
 ---
 
@@ -402,9 +350,15 @@ Add to `wrangler.toml`:
 ```toml
 [vars]
 # APP_URL already set by auth-setup — confirm it points to your domain
+ENVIRONMENT = "production"
 
 # No plaintext vars needed for Stripe — all secrets
 ```
+
+`ENVIRONMENT` must be set to `production` in prod (`wrangler.toml [vars]` or
+the Workers dashboard for that environment) — `createStripeClient` refuses a
+`STRIPE_BASE_URL` override when `ENVIRONMENT === 'production'`, so a leaked
+stripe-mock URL can never simulate a free purchase in prod.
 
 Set secrets:
 
@@ -418,28 +372,60 @@ npx wrangler secret put ADMIN_SECRET   # ADAPT: skip if not using /admin/coupons
 
 In the Stripe Dashboard → Developers → Webhooks, add an endpoint:
 - URL: `https://yourdomain.com/stripe/webhook`
-- Events to listen for: `checkout.session.completed`
+- Events to listen for: `checkout.session.completed`,
+  `checkout.session.async_payment_succeeded`,
+  `checkout.session.async_payment_failed` — all three are required: delayed
+  payment methods complete the session `unpaid` and grant credits only on
+  `async_payment_succeeded`. An endpoint missing it never credits them.
 
 Copy the webhook signing secret and set it as `STRIPE_WEBHOOK_SECRET`.
 
-For local development with stripe-mock:
-```bash
-# stripe-mock runs on port 12111 by default
-STRIPE_BASE_URL=http://localhost:12111 npx wrangler dev
+For local development with stripe-mock: `wrangler dev` reads Worker bindings
+from `.dev.vars` (shell env vars do not reach the Worker), and `.dev.vars`
+values override `[vars]`, so the production guard stays on in `wrangler.toml`.
+Write `.dev.vars` (keep it in `.gitignore`):
 ```
+ENVIRONMENT=development
+STRIPE_BASE_URL=http://localhost:12111
+STRIPE_SECRET_KEY=sk_test_123
+```
+then run `npx wrangler dev` (stripe-mock listens on port 12111 by default).
 
 ---
 
 ## Step 15b — Write tests
 
-Write at minimum:
-- **Happy-path test**: simulate a `checkout.session.completed` webhook — assert `session_packs` row created.
-- **Idempotency test**: send the same webhook event twice — assert only one `session_packs` row exists (ON CONFLICT DO NOTHING).
-- **Auth rejection test**: call a payment endpoint without a session — assert 401.
+Requires testing-setup's foundation phase (`test/helpers/db.ts`). If it does
+not exist, skip this step, leave `write-tests` unchecked, and say so in the
+summary.
+
+If the project's tests need a pre-seeded pack, copy
+`~/.claude/skills/testing-setup/test/helpers/fixtures_payments.ts`
+(`createSessionPack`) to `test/helpers/fixtures_payments.ts` (optional).
+
+Write `test/routes/payments.test.ts` from `backend/routes_payments.test.ts` and
+`test/routes/coupons.test.ts` from `backend/routes_coupons.test.ts`, using
+testing-setup's Vitest helpers (`test/helpers/db.ts`). Adapt import paths the
+same way you adapted the route files themselves in Steps 8–9.
+
+The required test cases for both files are listed in
+`references/test-cases.md`; keep every one when adapting.
 
 ## Step 16 — Verify
 
-0. Run `npx tsc --noEmit` — fix any type errors before proceeding.
+Gating checks (no live credentials needed). Stop on a failure per the
+progress protocol's step execution policy:
+
+1. `npx tsc --noEmit` — fix any type errors before proceeding.
+2. `npx vitest run test/routes/payments.test.ts test/routes/coupons.test.ts`
+   — all pass. If Step 15b was skipped, list this check under `Not run:` in
+   the summary with the reason.
+
+## Manual checks after secrets are set
+
+Run these once `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` and the webhook
+endpoint exist; they do not gate this skill.
+
 1. **Buy flow**: Navigate to the buy section → click a pack → confirm redirect
    to Stripe Checkout → complete payment → confirm redirect to success URL →
    verify `session_packs` row created in DB.
@@ -460,17 +446,8 @@ Write at minimum:
 
 ## Operational Readiness
 
-**SLI examples:**
-- Checkout session creation rate and error rate (Stripe API calls per minute, % failures)
-- Webhook processing success rate: % of Stripe webhook events acknowledged with 200
-- Pack activation latency: p95 time from webhook receipt to DB row confirmed
-
-**Key failure modes:**
-- Stripe webhook delivery fails → packs never activated; detected by webhook error rate in Stripe dashboard; mitigation: check webhook endpoint health, verify signing secret
-- Duplicate webhook → double-activation; detected by duplicate session_packs rows; mitigation: ON CONFLICT DO NOTHING already implemented — check idempotency key scope
-- DB write fails after Stripe charge → user charged but no pack; detected by mismatched Stripe payments vs session_packs count; mitigation: replay webhook from Stripe dashboard
-
-**Rollback classification:** Reversible with migration — removing Stripe integration requires disabling payment routes; existing session_packs rows are inert but harmless if left.
+SLI examples, key failure modes with detection and mitigation, and the
+rollback classification are in `references/operational-readiness.md`.
 
 ---
 
@@ -482,7 +459,8 @@ After completing all steps, output:
 ## payments-setup complete
 
 Pack pricing: <list packs with sessions and prices>
-Stripe webhook: POST /stripe/webhook (checkout.session.completed)
+Stripe webhook: POST /stripe/webhook (checkout.session.completed,
+  checkout.session.async_payment_succeeded, checkout.session.async_payment_failed)
 Routes added:
   POST   /api/buy
   POST   /stripe/webhook
@@ -493,8 +471,19 @@ Routes added:
   POST   /api/coupons/redeem
 Frontend pages: BuyPacksSection, RedeemCouponSection, AdminCouponsPage, CouponDetailPage
 
+Checks run: <each Step 16 gating check run, with its result>
+Not run: <each gating check not run, with the reason | none>
+
 Next steps:
 - Set STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET via wrangler secret put
-- Register webhook endpoint in Stripe Dashboard for checkout.session.completed
+- Register webhook endpoint in Stripe Dashboard for the three
+  checkout.session.* events above
 - Set ADMIN_SECRET if using the server-to-server coupon endpoint
+- Run "Manual checks after secrets are set"
 ```
+
+---
+
+## Cleanup
+
+Delete `.payments-setup-progress.md` per the progress protocol.

@@ -28,6 +28,7 @@ git commit -m "$(cat <<'EOF'
 <optional body, wrapped at 80 chars>
 
 Jira: <TICKET-ID>
+<Co-Authored-By trailer: the attribution line from the session's harness reminder>
 EOF
 )"
 ```
@@ -37,6 +38,7 @@ EOF
 ## Rules
 
 - Never use `--no-verify`
+- Keep the harness-default `Co-Authored-By:` trailer (`rules/commits.md`)
 - Never amend an existing commit — always create a new one
 - Never commit `.env`, credentials, or binary blobs
 - Body is optional but include it for non-trivial changes
